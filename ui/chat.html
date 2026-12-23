@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Reborn Client - Chat</title>
+<link rel="stylesheet" href="/steam2018.css">
+</head>
+<body>
+<div class="chat_root">
+  <div class="chat_topbar">
+    <div class="chat_tabs" id="chatTabs"></div>
+    <div class="chat_drag" onmousedown="if(event.button===0) sendIpc('drag')"></div>
+    <div class="win_ctrls">
+      <button class="win_glyph win_min" onclick="sendIpc('minimize')" id="btnMin" title="Minimize"></button>
+      <button class="win_glyph win_close" onclick="sendIpc('close')" id="btnClose" title="Close"></button>
+    </div>
+  </div>
+
+  <div class="chat_header" id="chatHeader">
+    <div class="friend_avatar_box" style="cursor:pointer;" onclick="openActiveProfile()">
+      <img class="av" id="peerAv" src="/graphics/steam_avatar_default.jpg" alt="">
+      <img class="bd" id="peerBd" src="/graphics/avatarBorderOffline.png" alt="">
+    </div>
+    <div class="chat_peer_info">
+      <div class="chat_peer_name_row">
+        <span class="chat_peer_name offline" id="peerName" onclick="openActiveProfile()">Friend</span>
+        <button class="chat_peer_menu_btn" id="peerMenuBtn" onclick="openPeerMenu(this)" title="">
+          <img src="/graphics/icon_down_default.png" alt="">
+        </button>
+      </div>
+      <div class="chat_peer_status" id="peerStatus">Offline</div>
+    </div>
+  </div>
+
+  <div class="chat_history" id="chatHistory"></div>
+
+  <div class="chat_composer">
+    <textarea id="chatInput" class="chat_textarea" maxlength="1000" placeholder="" onkeydown="onInputKey(event)"></textarea>
+    <button class="chat_send_btn" id="sendBtn" onclick="sendCurrentMessage()">SEND</button>
+  </div>
+</div>
+
+<script>
+const I18N = {
+  en: {
+    send: 'SEND',
+    min: 'Minimize',
+    close: 'Close',
+    online: 'Online',
+    away: 'Away',
+    offline: 'Offline',
+    ingame: 'In-Game: Counter-Strike: Reborn',
+    offlineHint: 'This user is currently offline. Your message will be delivered when they sign in.',
+    emptyHint: 'Never tell your password to anyone.',
+    loading: 'Loading chat history...',
+    sendFail: 'Could not deliver message.',
+    closeTab: 'Close tab',
+  },
+  ru: {
+    send: 'ОТПРАВИТЬ',
+    min: 'Свернуть',
+    close: 'Закрыть',
+    online: 'В сети',
+    away: 'Нет на месте',
+    offline: 'Не в сети',
+    ingame: 'В игре: Counter-Strike: Reborn',
+    offlineHint: 'Пользователь сейчас не в сети. Сообщение будет доставлено при входе.',
+    emptyHint: 'Никому не сообщайте свой пароль.',
+    loading: 'Загрузка истории...',
+    sendFail: 'Не удалось отправить сообщение.',
+    closeTab: 'Закрыть вкладку',
+  },
+};
+
+let chatState = {
+  lang: 'en',
+  webBase: 'https://beta-de.rbrn.cc',
+  selfUser: null,
+  selfGameRunning: false,
+  selfPresenceMode: 'online',
+  friendsById: {},
+  tabs: [],
+  activeSid: null,
+  messagesBySid: {},
+  unreadTabs: {},
+  loadingBySid: {},
+};
+
+function tr(k) {
+  const d = I18N[chatState.lang === 'ru' ? 'ru' : 'en'];
+  return d[k] || I18N.en[k] || k;
+}
+
+function sendIpc(action, payload) {
+  try { window.ipc.postMessage(JSON.stringify({ window: 'chat', action, payload: payload === undefined ? null : payload })); } catch (_) {}
+}
+
+function esc(s) {
+  return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function statusOf(stStr, inGameFlag) {
+  const s = (stStr || '').toLowerCase();
+  if (inGameFlag || s === 'ingame' || s === 'in-game') return 'ingame';
+  if (s === 'away') return 'away';
+  if (s === 'online') return 'online';
+  return 'offline';
+}
+
+function statusColorCls(st) {
+  if (st === 'ingame') return 'ingame';
+  if (st === 'online' || st === 'away') return 'online';
+  return 'offline';
+}
+
+function avatarUrl(raw) {
+  if (!raw || typeof raw !== 'string') return '/graphics/steam_avatar_default.jpg';
+  if (raw.startsWith('/') && !raw.startsWith('//') && !raw.includes('..') && !raw.includes('\\')) {
+    return chatState.webBase + raw;
+  }
+  if (raw.startsWith('https://')) {
+    return raw;
+  }
+  return '/graphics/steam_avatar_default.jpg';
+}
+
+function borderImg(st) {
+  const cls = statusColorCls(st);
+  if (cls === 'ingame') return '/graphics/avatarBorderInGame.png';
+  if (cls === 'online') return '/graphics/avatarBorderOnline.png';
+  return '/graphics/avatarBorderOffline.png';
+}
+
+function applyLang() {
+  document.getElementById('sendBtn').textContent = tr('send');
+  document.getElementById('btnMin').title = tr('min');
+  document.getElementById('btnClose').title = tr('close');
+}
+
+function renderTabs() {
+  const box = document.getElementById('chatTabs');
+  box.textContent = '';
+  const frag = document.createDocumentFragment();
+  chatState.tabs.forEach(sid => {
+    const f = chatState.friendsById[sid] || { persona_name: sid, online_status: 'offline' };
+    const cls = statusColorCls(statusOf(f.online_status, f.in_game));
+    const active = sid === chatState.activeSid ? ' active' : '';
+    const unread = chatState.unreadTabs[sid] && sid !== chatState.activeSid ? ' unread' : '';
+
+    const tab = document.createElement('div');
+    tab.className = 'chat_tab' + active + unread;
+    tab.dataset.sid = sid;
+    tab.addEventListener('click', () => selectTab(tab.dataset.sid));
+
+    const lbl = document.createElement('span');
+    lbl.className = 'chat_tab_lbl ' + cls;
+    lbl.textContent = String(f.persona_name || sid);
+
+    const closeBtn = document.createElement('button');
+    closeBtn.className = 'chat_tab_close';
+    closeBtn.type = 'button';
+    closeBtn.title = tr('closeTab');
+    closeBtn.setAttribute('aria-label', tr('closeTab'));
+    closeBtn.dataset.sid = sid;
+    closeBtn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      closeTab(closeBtn.dataset.sid);
+    });
+
+    tab.appendChild(lbl);
+    tab.appendChild(closeBtn);
+    frag.appendChild(tab);
+  });
+  box.appendChild(frag);
+}
+
+function renderHeader() {
+  const sid = chatState.activeSid;
+  const f = (sid && chatState.friendsById[sid]) || { persona_name: sid || '', avatar_url: '', online_status: 'offline' };
+  const st = statusOf(f.online_status, f.in_game);
+  const cls = statusColorCls(st);
+  document.getElementById('peerAv').src = avatarUrl(f.avatar_url);
+  document.getElementById('peerBd').src = borderImg(st);
+  const nameEl = document.getElementById('peerName');
+  nameEl.textContent = f.persona_name || '';
+  nameEl.className = 'chat_peer_name ' + cls;
+  const stEl = document.getElementById('peerStatus');
+  stEl.textContent = tr(st);
+  stEl.className = 'chat_peer_status ' + cls;
+}
+
+function renderHistory(scrollBottom) {
+  const box = document.getElementById('chatHistory');
+  const sid = chatState.activeSid;
+  if (!sid) {
+    box.textContent = '';
+    return;
+  }
+  const f = chatState.friendsById[sid] || { persona_name: sid, online_status: 'offline' };
+  const peerSt = statusOf(f.online_status, f.in_game);
+  const peerCls = statusColorCls(peerSt);
+  const selfSid = chatState.selfUser ? String(chatState.selfUser.steamid64) : '';
+  const selfName = chatState.selfUser ? (chatState.selfUser.persona_name || 'You') : 'You';
+  const selfPm = chatState.selfPresenceMode || (chatState.selfUser && chatState.selfUser.presence_mode) || 'online';
+  const selfOs = ((chatState.selfUser && chatState.selfUser.online_status) || '').toLowerCase();
+  const selfCls = (selfPm === 'invisible' || selfPm === 'offline')
+    ? 'offline'
+    : ((selfOs === 'ingame' || (chatState.selfGameRunning && selfPm === 'online')) ? 'ingame' : 'online');
+
+  const nearBottom = (box.scrollHeight - box.scrollTop - box.clientHeight) < 40;
+  const frag = document.createDocumentFragment();
+  const appendSys = (text) => {
+    const el = document.createElement('div');
+    el.className = 'chat_sys_msg';
+    el.textContent = text;
+    frag.appendChild(el);
+  };
+  appendSys(tr('emptyHint'));
+  if (peerSt === 'offline') {
+    appendSys(tr('offlineHint'));
+  }
+  const msgs = chatState.messagesBySid[sid];
+  if (!msgs && chatState.loadingBySid[sid]) {
+    appendSys(tr('loading'));
+  } else if (msgs && msgs.length) {
+    let lastDate = '';
+    for (const m of msgs) {
+      if (m.date && m.date !== lastDate) {
+        lastDate = m.date;
+        const sep = document.createElement('div');
+        sep.className = 'chat_date_sep';
+        sep.textContent = String(m.date);
+        frag.appendChild(sep);
+      }
+      if (m.is_error) {
+        const errEl = document.createElement('div');
+        errEl.className = 'chat_sys_msg err';
+        errEl.textContent = String(m.body || tr('sendFail'));
+        frag.appendChild(errEl);
+        continue;
+      }
+      const isSelf = String(m.sender_sid) === selfSid;
+      const author = isSelf ? selfName : (f.persona_name || sid);
+      const nCls = isSelf ? selfCls : peerCls;
+      const tCls = isSelf ? 'self' : 'peer';
+
+      const line = document.createElement('div');
+      line.className = 'chat_line';
+      const ts = document.createElement('span');
+      ts.className = 'chat_ts';
+      ts.textContent = String(m.time || '');
+      const auth = document.createElement('span');
+      auth.className = 'chat_author ' + nCls;
+      auth.textContent = String(author);
+      const colon = document.createElement('span');
+      colon.className = 'chat_colon';
+      colon.textContent = ':';
+      const body = document.createElement('span');
+      body.className = 'chat_body ' + tCls;
+      body.textContent = String(m.body || '');
+
+      line.appendChild(ts);
+      line.appendChild(document.createTextNode(' '));
+      line.appendChild(auth);
+      line.appendChild(colon);
+      line.appendChild(document.createTextNode(' '));
+      line.appendChild(body);
+      frag.appendChild(line);
+    }
+  }
+  box.textContent = '';
+  box.appendChild(frag);
+  if (scrollBottom || nearBottom) {
+    box.scrollTop = box.scrollHeight;
+  }
+}
+
+function renderAll(scrollBottom) {
+  applyLang();
+  renderTabs();
+  renderHeader();
+  renderHistory(scrollBottom);
+}
+
+function selectTab(sid) {
+  if (!sid) return;
+  if (!chatState.tabs.includes(sid)) {
+    chatState.tabs.push(sid);
+  }
+  chatState.activeSid = sid;
+  chatState.unreadTabs[sid] = false;
+  chatState.loadingBySid[sid] = true;
+  renderAll(true);
+  sendIpc('load_history', sid);
+  const inp = document.getElementById('chatInput');
+  if (inp) inp.focus();
+}
+
+function closeTab(sid) {
+  chatState.tabs = chatState.tabs.filter(x => x !== sid);
+  delete chatState.unreadTabs[sid];
+  if (chatState.tabs.length === 0) {
+    chatState.activeSid = null;
+    sendIpc('close');
+    return;
+  }
+  if (chatState.activeSid === sid) {
+    selectTab(chatState.tabs[chatState.tabs.length - 1]);
+  } else {
+    renderTabs();
+  }
+}
+
+function openActiveProfile() {
+  if (chatState.activeSid) {
+    sendIpc('open_profile', chatState.activeSid);
+  }
+}
+
+function openPeerMenu(btn) {
+  if (!chatState.activeSid) return;
+  const r = btn.getBoundingClientRect();
+  sendIpc('peer_menu', { sid: chatState.activeSid, x: Math.round(r.left), y: Math.round(r.bottom) });
+}
+
+function onInputKey(ev) {
+  if (ev.key === 'Enter' && !ev.shiftKey) {
+    ev.preventDefault();
+    sendCurrentMessage();
+  } else if (ev.key === 'Escape') {
+    sendIpc('close');
+  }
+}
+
+function sendCurrentMessage() {
+  const sid = chatState.activeSid;
+  if (!sid) return;
+  const inp = document.getElementById('chatInput');
+  const txt = (inp.value || '').trim();
+  if (!txt) return;
+  inp.value = '';
+  inp.focus();
+  sendIpc('send_message', { friend_sid: sid, body: txt });
+}
+
+window.__applyChatContext = function(ctx) {
+  if (!ctx) return;
+  if (ctx.lang) chatState.lang = ctx.lang;
+  if (ctx.webBase) chatState.webBase = ctx.webBase;
+  if (ctx.user !== undefined) chatState.selfUser = ctx.user;
+  if (ctx.gameRunning !== undefined) chatState.selfGameRunning = !!ctx.gameRunning;
+  if (ctx.presenceMode) chatState.selfPresenceMode = ctx.presenceMode;
+  if (Array.isArray(ctx.friends)) {
+    const map = {};
+    for (const f of ctx.friends) map[String(f.steamid64)] = f;
+    chatState.friendsById = map;
+  }
+  if (ctx.openSid) {
+    selectTab(String(ctx.openSid));
+  } else {
+    renderAll(false);
+  }
+};
+
+window.__applyChatHistory = function(data) {
+  if (!data || !data.friend_sid) return;
+  const sid = String(data.friend_sid);
+  chatState.loadingBySid[sid] = false;
+  chatState.messagesBySid[sid] = Array.isArray(data.messages) ? data.messages : [];
+  if (sid === chatState.activeSid) {
+    renderHistory(true);
+  }
+};
+
+window.__appendChatMessage = function(sid, msg) {
+  sid = String(sid);
+  if (!chatState.messagesBySid[sid]) chatState.messagesBySid[sid] = [];
+  if (msg && !chatState.messagesBySid[sid].some(x => x.id === msg.id)) {
+    chatState.messagesBySid[sid].push(msg);
+  }
+  if (sid === chatState.activeSid) {
+    renderHistory(true);
+  } else if (chatState.tabs.includes(sid)) {
+    chatState.unreadTabs[sid] = true;
+    renderTabs();
+  }
+};
+
+window.__onChatSendFailed = function(sid, body) {
+  sid = String(sid || '');
+  if (!sid) return;
+  if (!chatState.messagesBySid[sid]) chatState.messagesBySid[sid] = [];
+  chatState.messagesBySid[sid].push({ id: -Date.now(), is_error: true, body: tr('sendFail') });
+  if (sid === chatState.activeSid) {
+    renderHistory(true);
+    const inp = document.getElementById('chatInput');
+    if (inp && !inp.value && body) {
+      inp.value = String(body);
+      inp.focus();
+    }
+  }
+};
+
+window.__getActiveChatSid = function() {
+  return chatState.activeSid || '';
+};
+
+document.addEventListener('contextmenu', e => e.preventDefault());
+window.addEventListener('DOMContentLoaded', () => {
+  applyLang();
+  sendIpc('ready');
+});
+</script>
+</body>
+</html>

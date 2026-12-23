@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings</title>
+<link rel="stylesheet" href="/steam2018.css">
+<style>
+.ss_layout { display:flex; gap:10px; height:325px; margin-top:8px; }
+.ss_grid { width:190px; overflow-y:auto; background:linear-gradient(180deg,#2a2e33 0px,#16191c 140px,#16191c 100%); border:1px solid #16191c; border-radius:0; padding:6px; display:flex; flex-direction:column; gap:6px; flex-shrink:0; }
+.ss_card { cursor:pointer; border:1px solid #000000; border-radius:0; background:#16191c; padding:3px; }
+.ss_card.sel { border-color:#8bb9e0; background:#193754; }
+.ss_card img { width:100%; height:92px; object-fit:cover; display:block; background:#000000; }
+.ss_card .ss_meta { font-size:11px; color:#a8acb3; margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:flex; justify-content:space-between; }
+.ss_cloud { color:#90ba3c; font-weight:700; }
+.ss_detail { flex:1; display:flex; flex-direction:column; background:linear-gradient(180deg,#2a2e33 0px,#16191c 140px,#16191c 100%); border:1px solid #16191c; border-radius:0; padding:8px; min-width:0; }
+.ss_preview { width:100%; height:190px; object-fit:contain; background:#000000; border:1px solid #2b323d; display:block; }
+.ss_info { font-size:11px; color:#a8acb3; margin:6px 0; }
+.ss_actions { display:flex; gap:6px; margin-top:8px; flex-wrap:wrap; }
+.ss_empty { color:#a8acb3; font-size:12px; padding:18px 8px; line-height:1.5; }
+.cloud_box { border-top:1px solid var(--divider); padding-top:10px; margin-top:12px; }
+.cloud_file_list { max-height:135px; overflow-y:auto; margin-top:8px; border-top:1px solid #4c545d; padding-top:4px; }
+.cloud_file_row { display:flex; justify-content:space-between; font-size:11px; color:#c6ceda; padding:3px 2px; border-bottom:1px solid #232831; }
+.cloud_file_row .muted { color:#8f98a0; }
+.badge_ok { color:#90ba3c; font-weight:700; }
+.badge_warn { color:#cbbf57; font-weight:700; }
+.badge_err { color:#f3c4c5; font-weight:700; }
+.upd_box { border-top:1px solid var(--divider); padding-top:10px; margin-top:12px; font-size:12px; color:#c6ceda; }
+</style>
+</head>
+<body>
+<div class="tool_root">
+  <div class="tool_topbar">
+    <span class="tool_title" id="dlgTitle">Settings</span>
+    <div class="tool_drag" onmousedown="if(event.button===0) sendIpc('drag')"></div>
+    <div class="win_ctrls" style="margin:0;">
+      <button class="win_glyph win_close" id="btnClose" onclick="sendIpc('close')" title="Close"></button>
+    </div>
+  </div>
+  <div class="settings_topbar_rule"></div>
+
+  <div class="settings_body">
+    <div class="settings_nav">
+      <button class="settings_nav_btn active" id="nav-general" onclick="showPane('general')">General</button>
+      <button class="settings_nav_btn" id="nav-ingame" onclick="showPane('ingame')">In-Game</button>
+      <button class="settings_nav_btn" id="nav-screenshots" onclick="showPane('screenshots')">Screenshots</button>
+      <button class="settings_nav_btn" id="nav-local" onclick="showPane('local')">Local Files</button>
+      <button class="settings_nav_btn" id="nav-cloud" onclick="showPane('cloud')">Cloud</button>
+      <button class="settings_nav_btn" id="nav-interface" onclick="showPane('interface')">Interface</button>
+      <button class="settings_nav_btn" id="nav-about" onclick="showPane('about')">About</button>
+    </div>
+
+    <div class="settings_content">
+      <div class="settings_pane active" id="pane-general">
+        <div class="settings_h" id="hdrGeneral">Counter-Strike: Global Offensive Launch Options</div>
+        <div class="field_group">
+          <label class="field_lbl" for="inpLaunch" id="lblLaunch">Launch Options</label>
+          <input id="inpLaunch" class="steam_text_input" type="text" placeholder="-novid -console -tickrate 128">
+          <div class="field_hint" id="hintLaunch">These options are for advanced users only.</div>
+        </div>
+        <div class="field_group">
+          <label class="field_lbl" for="inpWebUrl" id="lblWebUrl">Server</label>
+          <input id="inpWebUrl" class="steam_text_input" type="text" placeholder="https://beta-de.rbrn.cc">
+        </div>
+      </div>
+
+      <div class="settings_pane" id="pane-ingame">
+        <div class="settings_h" id="hdrInGame">In-Game</div>
+        <label class="steam_chk_row"><input type="checkbox" id="chkToastOnline"><span class="steam_chk_box"></span><span id="lblToastOnline">Notify when a friend comes online</span></label>
+        <label class="steam_chk_row"><input type="checkbox" id="chkToastInGame"><span class="steam_chk_box"></span><span id="lblToastInGame">Notify when a friend launches CS: Reborn</span></label>
+        <label class="steam_chk_row"><input type="checkbox" id="chkToastMsg"><span class="steam_chk_box"></span><span id="lblToastMsg">Notify on new chat messages</span></label>
+        <label class="steam_chk_row"><input type="checkbox" id="chkToastInvite"><span class="steam_chk_box"></span><span id="lblToastInvite">Notify on lobby invites</span></label>
+        <label class="steam_chk_row"><input type="checkbox" id="chkToastShot"><span class="steam_chk_box"></span><span id="lblToastShot">Show a notification when taking a screenshot</span></label>
+        <label class="steam_chk_row"><input type="checkbox" id="chkToastAch"><span class="steam_chk_box"></span><span id="lblToastAch">Show a notification when unlocking an achievement</span></label>
+        <div style="height:1px;background:#3a4049;margin:10px 0;"></div>
+        <label class="steam_chk_row"><input type="checkbox" id="chkSoundShutter"><span class="steam_chk_box"></span><span id="lblSoundShutter">Play a sound when taking a screenshot</span></label>
+        <label class="steam_chk_row"><input type="checkbox" id="chkSoundToast"><span class="steam_chk_box"></span><span id="lblSoundToast">Play a sound for new messages and invites</span></label>
+      </div>
+
+      <div class="settings_pane" id="pane-screenshots">
+        <div class="settings_h" id="hdrScreenshots">Screenshots</div>
+        <div class="field_row">
+          <button class="vgui_btn" id="btnSsFolder" onclick="sendIpc('open_screenshots_folder')">SHOW ON DISK</button>
+          <button class="vgui_btn" id="btnSsRefresh" onclick="sendIpc('refresh_screenshots')">REFRESH</button>
+          <span id="ssStatus" style="margin-left:auto;font-size:12px;color:#90ba3c;"></span>
+        </div>
+        <div class="ss_layout" id="ssLayout">
+          <div class="ss_grid" id="ssGrid"></div>
+          <div class="ss_detail" id="ssDetail">
+            <div class="ss_empty" id="ssEmpty">No screenshots yet. Press F12 in-game to capture one.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings_pane" id="pane-local">
+        <div class="settings_h" id="hdrLocal">Local Files</div>
+        <div class="field_group">
+          <label class="field_lbl" for="inpGameDir" id="lblGameDir">Game Directory</label>
+          <div class="field_row">
+            <input id="inpGameDir" class="steam_text_input" type="text" placeholder="D:\Games\CSReborn">
+            <button class="vgui_btn" id="btnBrowse" onclick="sendIpc('pick_game_dir')">BROWSE...</button>
+          </div>
+        </div>
+        <div class="field_row" style="margin-top:12px;flex-wrap:wrap;">
+          <button class="vgui_btn" id="btnBrowseLocal" onclick="sendIpc('open_game_folder')">BROWSE LOCAL FILES...</button>
+          <button class="vgui_btn" id="dlgVerifyBtn" onclick="sendIpc('verify_files')">VERIFY INTEGRITY OF GAME FILES...</button>
+          <button class="vgui_btn hidden" id="dlgCancelBtn" onclick="sendIpc('cancel_verify')">CANCEL</button>
+        </div>
+        <div id="dlgVerifyOut" style="margin-top:10px;font-size:12px;color:#a8acb3;line-height:1.45;"></div>
+      </div>
+
+      <div class="settings_pane" id="pane-cloud">
+        <div class="settings_h" id="hdrCloud">Cloud</div>
+        <div class="field_hint" id="hintCloud" style="margin-top:0;margin-bottom:8px;font-size:12px;color:#b8c0cc;line-height:1.45;">
+          Reborn Cloud stores your CS:GO settings and config files so they stay available on any computer you sign into.
+        </div>
+        <label class="steam_chk_row">
+          <input type="checkbox" id="chkCloudSync" onchange="sendIpc('cloud_toggle', this.checked)">
+          <span class="steam_chk_box"></span>
+          <span id="lblCloudSync">Enable Reborn Cloud synchronization</span>
+        </label>
+
+        <div class="cloud_box">
+          <div style="display:flex;align-items:center;gap:8px;font-size:12px;">
+            <span id="lblCloudStatusTitle" style="color:#8f98a0;">Status:</span>
+            <span id="cloudStatusBadge" class="badge_ok">Up to date</span>
+          </div>
+          <div class="cloud_quota_bar"><div class="cloud_quota_fill" id="cloudQuotaFill"></div></div>
+          <div style="display:flex;align-items:center;gap:12px;font-size:11px;color:#8f98a0;">
+            <span id="cloudQuotaText">0 B stored / 10.0 MB available</span>
+            <span id="cloudLastSync"></span>
+          </div>
+          <div class="cloud_file_list" id="cloudFileList"></div>
+        </div>
+
+        <div class="field_row" style="margin-top:10px;flex-wrap:wrap;">
+          <button class="vgui_btn" id="btnCloudSyncNow" onclick="sendIpc('cloud_sync_now')">SYNC NOW</button>
+          <button class="vgui_btn" id="btnCloudOpenDir" onclick="sendIpc('cloud_open_cfg_folder')">OPEN CFG FOLDER</button>
+        </div>
+      </div>
+
+      <div class="settings_pane" id="pane-interface">
+        <div class="settings_h" id="hdrInterface">Interface</div>
+        <div class="field_group">
+          <label class="field_lbl" for="inpLang" id="lblLang">Select the language you wish Reborn Client to use</label>
+          <select id="inpLang" class="steam_select" onchange="applyLang(this.value)">
+            <option value="en">English</option>
+            <option value="ru">Русский (Russian)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="settings_pane" id="pane-about">
+        <div class="settings_h" id="hdrAbout">About Reborn Client</div>
+        <p style="font-size:13px;color:#c6ceda;line-height:1.65;margin:0 0 10px 0;">
+          <b>Reborn Client</b> <span id="lblClientVer" style="color:#76caeb;">v1.0.22 (Build 122)</span><br>
+          <span id="lblBuildVer">Game version: 1.36.3.7</span><br>
+          <span style="color:#8f98a0;">&copy; CDNX. Counter-Strike: Reborn</span>
+        </p>
+
+        <div class="upd_box">
+          <label class="steam_chk_row" style="margin-top:0;">
+            <input type="checkbox" id="chkAutoUpdates">
+            <span class="steam_chk_box"></span>
+            <span id="lblAutoUpdates">Check for updates on startup</span>
+          </label>
+          <div id="dlgUpdStatus" style="margin:6px 0;font-size:12px;color:#a8acb3;"></div>
+          <div class="cloud_quota_bar hidden" id="dlgUpdBarWrap"><div class="cloud_quota_fill" id="dlgUpdBar"></div></div>
+          <div class="field_row" style="margin-top:8px;">
+            <button class="vgui_btn" id="btnCheckUpd" onclick="sendIpc('check_updates')">CHECK FOR UPDATES</button>
+            <button class="vgui_btn green hidden" id="btnApplyUpd" onclick="sendIpc('apply_updates')">UPDATE NOW</button>
+            <button class="vgui_btn green hidden" id="btnRelaunchUpd" onclick="sendIpc('relaunch_after_update')">RESTART CLIENT</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="settings_footer">
+    <button class="vgui_btn" id="btnOk" onclick="saveAndClose()">OK</button>
+    <button class="vgui_btn" id="btnCancel" onclick="sendIpc('close')">CANCEL</button>
+  </div>
+</div>
+
+<script>
+const I18N = {
+  en: {
+    title: 'Settings',
+    close: 'Close',
+    navGeneral: 'General',
+    navInGame: 'In-Game',
+    navScreenshots: 'Screenshots',
+    navLocal: 'Local Files',
+    navCloud: 'Cloud',
+    navInterface: 'Interface',
+    navAbout: 'About',
+    hdrGeneral: 'Counter-Strike: Global Offensive Launch Options',
+    lblLaunch: 'Launch Options',
+    hintLaunch: 'These options are for advanced users only.',
+    lblWebUrl: 'Server',
+    hdrInGame: 'In-Game',
+    lblToastOnline: 'Notify when a friend comes online',
+    lblToastInGame: 'Notify when a friend launches CS: Reborn',
+    lblToastMsg: 'Notify on new chat messages',
+    lblToastInvite: 'Notify on lobby invites',
+    lblToastShot: 'Show a notification when taking a screenshot',
+    lblToastAch: 'Show a notification when unlocking an achievement',
+    lblSoundShutter: 'Play a sound when taking a screenshot',
+    lblSoundToast: 'Play a sound for new messages and invites',
+    hdrScreenshots: 'Screenshots',
+    btnSsFolder: 'SHOW ON DISK',
+    btnSsRefresh: 'REFRESH',
+    ssEmpty: 'No screenshots yet. Press F12 in-game to capture one.',
+    ssCaptionPh: 'Add a caption...',
+    ssUpload: 'UPLOAD TO PROFILE',
+    ssUploading: 'UPLOADING...',
+    ssAlreadyUploaded: 'UPLOADED',
+    ssUploaded: 'Published to profile',
+    ssUploadErr: 'Upload failed. Sign in and try again.',
+    ssPrimeRequired: 'Prime status is required to upload screenshots.',
+    ssRateLimited: 'Please wait a few seconds before uploading again.',
+    ssQuotaExceeded: 'Cloud screenshot quota reached. Delete older screenshots first.',
+    ssTooLarge: 'Screenshot exceeds the 5 MB upload limit.',
+    ssDelete: 'DELETE',
+    hdrLocal: 'Local Files',
+    lblGameDir: 'Game Directory',
+    btnBrowse: 'BROWSE...',
+    btnBrowseLocal: 'BROWSE LOCAL FILES...',
+    btnVerify: 'VERIFY INTEGRITY OF GAME FILES...',
+    btnCancel: 'CANCEL',
+    hdrInterface: 'Interface',
+    lblLang: 'Select the language you wish Reborn Client to use',
+    hdrAbout: 'About Reborn Client',
+    buildVer: 'Game version: 1.36.3.7',
+    verifying: 'Validating files...',
+    verifyCancelled: 'Validation cancelled.',
+    verifyOk: 'All files successfully validated.',
+    verifyFail: n => n + ' files failed to validate.',
+    instFetching: 'Preparing verification...',
+    instScanning: (d, t) => 'Checking local files (' + d + ' / ' + t + ')...',
+    instDownloading: (p, df, tf, db, tb) => 'Downloading files: ' + p + '% (' + db + ' / ' + tb + ')',
+    instDone: (dl, sk) => dl === 0 ? 'All game files verified. No issues found.' : (sk > 0 ? ('Repaired ' + dl + ' files (' + sk + ' already up to date).') : ('Game installed (' + dl + ' files downloaded).')),
+    instCancelled: 'Verification cancelled.',
+    errClose: 'Close Counter-Strike: Reborn before updating files.',
+    errDisk: 'Not enough free disk space in the selected folder.',
+    errSig: 'Could not verify update files. Please try again later.',
+    errNetwork: 'Could not connect to server. Check your connection.',
+    errPath: 'Please choose a valid folder on a local drive.',
+    errGeneric: 'Operation failed. Please try again.',
+    hdrCloud: 'Cloud',
+    lblCloudSync: 'Enable Reborn Cloud synchronization',
+    hintCloud: 'Reborn Cloud stores your CS:GO settings and config files so they stay available on any computer you sign into.',
+    lblCloudStatusTitle: 'Status:',
+    btnCloudSyncNow: 'SYNC NOW',
+    btnCloudOpenDir: 'OPEN CFG FOLDER',
+    cloudDisabled: 'Disabled',
+    cloudSyncing: 'Syncing...',
+    cloudSynced: 'Up to date',
+    cloudConflict: 'Sync conflict (resolve in Library)',
+    cloudOffline: 'Offline (using local files)',
+    cloudSignIn: 'Sign in required',
+    cloudError: 'Could not sync with Reborn Cloud',
+    cloudNoFiles: 'No config files synced yet.',
+    cloudQuota: (u, q) => u + ' stored / ' + q + ' available',
+    lblAutoUpdates: 'Check for updates on startup',
+    btnCheckUpd: 'CHECK FOR UPDATES',
+    btnApplyUpd: 'UPDATE NOW',
+    btnRelaunchUpd: 'RESTART CLIENT',
+    updChecking: 'Checking for updates...',
+    updUpToDate: 'Your client is up to date.',
+    updAvailable: (v, sz) => 'Update available: ' + v + ' (' + sz + ')',
+    updDownloading: (f, p) => 'Downloading ' + f + '... ' + p + '%',
+    updApplying: 'Installing update...',
+    updRestart: 'Update ready. Restart Reborn Client to finish.',
+    updDone: 'Game updated successfully.',
+    updBadSig: 'Could not verify update files. Please try again later.',
+    updCloseGame: 'Close Counter-Strike: Reborn before installing updates.',
+  },
+  ru: {
+    title: 'Настройки',
+    close: 'Закрыть',
+    navGeneral: 'Общие',
+    navInGame: 'В игре',
+    navScreenshots: 'Скриншоты',
+    navLocal: 'Локальные файлы',
+    navCloud: 'Облако',
+    navInterface: 'Интерфейс',
+    navAbout: 'О программе',
+    hdrGeneral: 'Параметры запуска Counter-Strike: Global Offensive',
+    lblLaunch: 'Параметры запуска',
+    hintLaunch: 'Эти параметры предназначены только для опытных пользователей.',
+    lblWebUrl: 'Сервер',
+    hdrInGame: 'В игре',
+    lblToastOnline: 'Уведомлять, когда друг заходит в сеть',
+    lblToastInGame: 'Уведомлять, когда друг запускает CS: Reborn',
+    lblToastMsg: 'Уведомлять о новых сообщениях в чате',
+    lblToastInvite: 'Уведомлять о приглашениях в лобби',
+    lblToastShot: 'Показывать уведомление при создании скриншота',
+    lblToastAch: 'Показывать уведомление при получении достижения',
+    lblSoundShutter: 'Воспроизводить звук при создании скриншота',
+    lblSoundToast: 'Воспроизводить звук при сообщениях и приглашениях',
+    hdrScreenshots: 'Скриншоты',
+    btnSsFolder: 'ПОКАЗАТЬ НА ДИСКЕ',
+    btnSsRefresh: 'ОБНОВИТЬ',
+    ssEmpty: 'Скриншотов пока нет. Нажмите F12 во время игры.',
+    ssCaptionPh: 'Подпись к скриншоту...',
+    ssUpload: 'ОПУБЛИКОВАТЬ В ПРОФИЛЬ',
+    ssUploading: 'ЗАГРУЗКА...',
+    ssAlreadyUploaded: 'ЗАГРУЖЕНО',
+    ssUploaded: 'Опубликовано в профиле',
+    ssUploadErr: 'Не удалось загрузить скриншот. Войдите в аккаунт.',
+    ssPrimeRequired: 'Для загрузки скриншотов требуется статус Prime.',
+    ssRateLimited: 'Подождите несколько секунд перед следующей загрузкой.',
+    ssQuotaExceeded: 'Достигнут лимит скриншотов в профиле. Удалите старые.',
+    ssTooLarge: 'Файл превышает лимит 5 МБ.',
+    ssDelete: 'УДАЛИТЬ',
+    hdrLocal: 'Локальные файлы',
+    lblGameDir: 'Папка с игрой',
+    btnBrowse: 'ОБЗОР...',
+    btnBrowseLocal: 'ПРОСМОТРЕТЬ ЛОКАЛЬНЫЕ ФАЙЛЫ',
+    btnVerify: 'ПРОВЕРИТЬ ЦЕЛОСТНОСТЬ ФАЙЛОВ',
+    btnCancel: 'ОТМЕНА',
+    hdrInterface: 'Интерфейс',
+    lblLang: 'Язык клиента',
+    hdrAbout: 'О программе Reborn Client',
+    buildVer: 'Версия игры: 1.36.3.7',
+    verifying: 'Проверка файлов...',
+    verifyCancelled: 'Проверка отменена.',
+    verifyOk: 'Все файлы успешно прошли проверку.',
+    verifyFail: n => 'Не удалось проверить файлы (' + n + ').',
+    instFetching: 'Подготовка к проверке...',
+    instScanning: (d, t) => 'Проверка локальных файлов (' + d + ' / ' + t + ')...',
+    instDownloading: (p, df, tf, db, tb) => 'Загрузка файлов: ' + p + '% (' + db + ' / ' + tb + ')',
+    instDone: (dl, sk) => dl === 0 ? 'Все файлы игры проверены. Ошибок не найдено.' : (sk > 0 ? ('Восстановлено файлов: ' + dl + ' (актуальных: ' + sk + ').') : ('Игра установлена (загружено файлов: ' + dl + ').')),
+    instCancelled: 'Проверка отменена.',
+    errClose: 'Закройте Counter-Strike: Reborn перед обновлением файлов.',
+    errDisk: 'Недостаточно свободного места на диске.',
+    errSig: 'Не удалось проверить файлы обновления. Попробуйте позже.',
+    errNetwork: 'Не удалось подключиться к серверу. Проверьте соединение.',
+    errPath: 'Выберите допустимую папку на локальном диске.',
+    errGeneric: 'Операция не удалась. Попробуйте ещё раз.',
+    hdrCloud: 'Облако',
+    lblCloudSync: 'Включить синхронизацию с Облаком Reborn',
+    hintCloud: 'Облако Reborn сохраняет настройки и конфиги CS:GO, чтобы они оставались доступны на любом компьютере.',
+    lblCloudStatusTitle: 'Статус:',
+    btnCloudSyncNow: 'СИНХРОНИЗИРОВАТЬ',
+    btnCloudOpenDir: 'ОТКРЫТЬ ПАПКУ CFG',
+    cloudDisabled: 'Отключено',
+    cloudSyncing: 'Синхронизация...',
+    cloudSynced: 'Актуально',
+    cloudConflict: 'Конфликт синхронизации (выберите версию)',
+    cloudOffline: 'Не в сети (локальные файлы)',
+    cloudSignIn: 'Требуется вход в аккаунт',
+    cloudError: 'Ошибка синхронизации с Облаком Reborn',
+    cloudNoFiles: 'В облаке пока нет файлов.',
+    cloudQuota: (u, q) => 'Занято ' + u + ' из ' + q,
+    lblAutoUpdates: 'Проверять обновления при запуске',
+    btnCheckUpd: 'ПРОВЕРИТЬ ОБНОВЛЕНИЯ',
+    btnApplyUpd: 'УСТАНОВИТЬ ОБНОВЛЕНИЕ',
+    btnRelaunchUpd: 'ПЕРЕЗАПУСТИТЬ КЛИЕНТ',
+    updChecking: 'Проверка обновлений...',
+    updUpToDate: 'Установлена последняя версия клиента.',
+    updAvailable: (v, sz) => 'Доступно обновление: ' + v + ' (' + sz + ')',
+    updDownloading: (f, p) => 'Загрузка ' + f + '... ' + p + '%',
+    updApplying: 'Установка обновления...',
+    updRestart: 'Обновление готово. Перезапустите Reborn Client.',
+    updDone: 'Игра успешно обновлена.',
+    updBadSig: 'Не удалось проверить файлы обновления. Попробуйте позже.',
+    updCloseGame: 'Закройте Counter-Strike: Reborn перед установкой обновления.',
+  },
+};
+
+let curLang = 'en';
+let screenshots = [];
+let selectedShot = '';
+let lastCloudState = null;
+let lastUpdateState = null;
+
+function fmtBytes(b) {
+  const n = Number(b || 0);
+  if (n >= 1073741824) return (n / 1073741824).toFixed(2) + (curLang === 'ru' ? ' ГБ' : ' GB');
+  if (n >= 1048576) return (n / 1048576).toFixed(1) + (curLang === 'ru' ? ' МБ' : ' MB');
+  if (n >= 1024) return (n / 1024).toFixed(1) + (curLang === 'ru' ? ' КБ' : ' KB');
+  return n + (curLang === 'ru' ? ' Б' : ' B');
+}
+
+function fmtUnixTime(ts) {
+  if (!ts) return '';
+  try { return new Date(ts * 1000).toLocaleString(curLang === 'ru' ? 'ru-RU' : 'en-US'); } catch (_) { return ''; }
+}
+
+function tr(k) {
+  const d = I18N[curLang === 'ru' ? 'ru' : 'en'];
+  return d[k] !== undefined ? d[k] : I18N.en[k];
+}
+
+function friendlyError(code) {
+  const c = String(code || '').toLowerCase();
+  if (c === 'close_game_first') return tr('errClose');
+  if (c === 'insufficient_disk_space') return tr('errDisk');
+  if (c === 'unsafe_game_dir' || c === 'cannot_create_game_dir') return tr('errPath');
+  if (c === 'invalid_signature' || c === 'missing_signature' || c === 'rollback_rejected' ||
+      c === 'downgrade_rejected' || c === 'manifest_timestamp_stale' || c === 'manifest_timestamp_future' ||
+      c === 'sha256_mismatch' || c === 'size_mismatch' || c === 'size_exceeded' ||
+      c === 'unsupported_manifest_schema' || c === 'manifest_parse_failed' || c === 'invalid_published_at') {
+    return tr('errSig');
+  }
+  if (c === 'network_unreachable' || c === 'connect_failed' || c === 'request_failed' ||
+      c === 'network_read_failed' || c === 'winhttp_open_failed' || c === 'invalid_server_url' ||
+      c.startsWith('http_')) {
+    return tr('errNetwork');
+  }
+  return tr('errGeneric');
+}
+
+function applyLang(lang) {
+  curLang = lang === 'ru' ? 'ru' : 'en';
+  document.getElementById('dlgTitle').textContent = tr('title');
+  document.getElementById('btnClose').title = tr('close');
+  document.getElementById('nav-general').textContent = tr('navGeneral');
+  document.getElementById('nav-ingame').textContent = tr('navInGame');
+  document.getElementById('nav-screenshots').textContent = tr('navScreenshots');
+  document.getElementById('nav-local').textContent = tr('navLocal');
+  document.getElementById('nav-cloud').textContent = tr('navCloud');
+  document.getElementById('nav-interface').textContent = tr('navInterface');
+  document.getElementById('nav-about').textContent = tr('navAbout');
+  document.getElementById('hdrGeneral').textContent = tr('hdrGeneral');
+  document.getElementById('lblLaunch').textContent = tr('lblLaunch');
+  document.getElementById('hintLaunch').textContent = tr('hintLaunch');
+  document.getElementById('lblWebUrl').textContent = tr('lblWebUrl');
+  document.getElementById('hdrInGame').textContent = tr('hdrInGame');
+  document.getElementById('lblToastOnline').textContent = tr('lblToastOnline');
+  document.getElementById('lblToastInGame').textContent = tr('lblToastInGame');
+  document.getElementById('lblToastMsg').textContent = tr('lblToastMsg');
+  document.getElementById('lblToastInvite').textContent = tr('lblToastInvite');
+  document.getElementById('lblToastShot').textContent = tr('lblToastShot');
+  document.getElementById('lblSoundShutter').textContent = tr('lblSoundShutter');
+  document.getElementById('lblSoundToast').textContent = tr('lblSoundToast');
+  document.getElementById('hdrScreenshots').textContent = tr('hdrScreenshots');
+  document.getElementById('btnSsFolder').textContent = tr('btnSsFolder');
+  document.getElementById('btnSsRefresh').textContent = tr('btnSsRefresh');
+  document.getElementById('hdrLocal').textContent = tr('hdrLocal');
+  document.getElementById('lblGameDir').textContent = tr('lblGameDir');
+  document.getElementById('btnBrowse').textContent = tr('btnBrowse');
+  document.getElementById('btnBrowseLocal').textContent = tr('btnBrowseLocal');
+  document.getElementById('dlgVerifyBtn').textContent = tr('btnVerify');
+  document.getElementById('dlgCancelBtn').textContent = tr('btnCancel');
+  document.getElementById('hdrInterface').textContent = tr('hdrInterface');
+  document.getElementById('lblLang').textContent = tr('lblLang');
+  document.getElementById('hdrCloud').textContent = tr('hdrCloud');
+  document.getElementById('lblCloudSync').textContent = tr('lblCloudSync');
+  document.getElementById('hintCloud').textContent = tr('hintCloud');
+  document.getElementById('lblCloudStatusTitle').textContent = tr('lblCloudStatusTitle');
+  document.getElementById('btnCloudSyncNow').textContent = tr('btnCloudSyncNow');
+  document.getElementById('btnCloudOpenDir').textContent = tr('btnCloudOpenDir');
+  document.getElementById('hdrAbout').textContent = tr('hdrAbout');
+  document.getElementById('lblBuildVer').textContent = tr('buildVer');
+  document.getElementById('lblAutoUpdates').textContent = tr('lblAutoUpdates');
+  document.getElementById('btnCheckUpd').textContent = tr('btnCheckUpd');
+  document.getElementById('btnApplyUpd').textContent = tr('btnApplyUpd');
+  document.getElementById('btnRelaunchUpd').textContent = tr('btnRelaunchUpd');
+  document.getElementById('btnCancel').textContent = tr('btnCancel');
+  renderScreenshots();
+  if (lastCloudState) renderCloudState(lastCloudState);
+  if (lastUpdateState) renderUpdateState(lastUpdateState);
+}
+
+function sendIpc(action, payload) {
+  try { window.ipc.postMessage(JSON.stringify({ window: 'settings', action, payload: payload === undefined ? null : payload })); } catch (_) {}
+}
+
+function showPane(name) {
+  ['general', 'ingame', 'screenshots', 'local', 'cloud', 'interface', 'about'].forEach(p => {
+    const paneEl = document.getElementById('pane-' + p);
+    const navEl = document.getElementById('nav-' + p);
+    if (paneEl) paneEl.classList.toggle('active', p === name);
+    if (navEl) navEl.classList.toggle('active', p === name);
+  });
+  if (name === 'screenshots') {
+    sendIpc('refresh_screenshots');
+  } else if (name === 'cloud') {
+    sendIpc('cloud_refresh_status');
+  }
+}
+
+function renderCloudState(st) {
+  lastCloudState = st;
+  const badge = document.getElementById('cloudStatusBadge');
+  const fill = document.getElementById('cloudQuotaFill');
+  const qTxt = document.getElementById('cloudQuotaText');
+  const lSync = document.getElementById('cloudLastSync');
+  const list = document.getElementById('cloudFileList');
+  const btnSync = document.getElementById('btnCloudSyncNow');
+  if (!badge || !list) return;
+
+  const enabled = st.enabled !== false;
+  const chk = document.getElementById('chkCloudSync');
+  if (chk) chk.checked = enabled;
+  if (btnSync) btnSync.disabled = !enabled || !!st.syncing || !st.authenticated;
+
+  const res = st.result || null;
+  const used = res ? (res.used_bytes || 0) : 0;
+  const quota = (res && res.quota_bytes) ? res.quota_bytes : (st.quota_bytes || 10485760);
+  const pct = quota > 0 ? Math.min(100, Math.round((used / quota) * 100)) : 0;
+  if (fill) fill.style.width = pct + '%';
+  if (qTxt) qTxt.textContent = tr('cloudQuota')(fmtBytes(used), fmtBytes(quota));
+  if (lSync) lSync.textContent = (res && res.last_sync_unix) ? fmtUnixTime(res.last_sync_unix) : '';
+
+  badge.className = 'badge_ok';
+  if (!enabled) {
+    badge.className = 'badge_warn';
+    badge.textContent = tr('cloudDisabled');
+  } else if (st.syncing) {
+    badge.className = 'badge_warn';
+    badge.textContent = tr('cloudSyncing');
+  } else if (!st.authenticated) {
+    badge.className = 'badge_warn';
+    badge.textContent = tr('cloudSignIn');
+  } else if (res && res.status === 'conflict') {
+    badge.className = 'badge_err';
+    badge.textContent = tr('cloudConflict');
+  } else if (res && res.status === 'offline') {
+    badge.className = 'badge_warn';
+    badge.textContent = tr('cloudOffline');
+  } else if (res && res.status === 'error') {
+    badge.className = 'badge_err';
+    badge.textContent = tr('cloudError');
+  } else {
+    badge.className = 'badge_ok';
+    badge.textContent = tr('cloudSynced');
+  }
+
+  const files = (res && Array.isArray(res.files)) ? res.files : [];
+  list.textContent = '';
+  if (files.length === 0) {
+    const emptyDiv = document.createElement('div');
+    emptyDiv.style.fontSize = '11px';
+    emptyDiv.style.color = '#8f98a0';
+    emptyDiv.style.padding = '6px 2px';
+    emptyDiv.textContent = tr('cloudNoFiles');
+    list.appendChild(emptyDiv);
+  } else {
+    files.forEach(f => {
+      const row = document.createElement('div');
+      row.className = 'cloud_file_row';
+      const n = document.createElement('span');
+      n.textContent = f.rel_path || '';
+      const m = document.createElement('span');
+      m.className = 'muted';
+      m.textContent = fmtBytes(f.size_bytes || 0) + (f.mtime ? (' - ' + fmtUnixTime(f.mtime)) : '');
+      row.appendChild(n);
+      row.appendChild(m);
+      list.appendChild(row);
+    });
+  }
+}
+
+function renderUpdateState(st) {
+  lastUpdateState = st;
+  const verEl = document.getElementById('lblClientVer');
+  if (verEl && st.current_launcher_version) {
+    verEl.textContent = 'v' + st.current_launcher_version + ' (Build ' + (st.current_launcher_build || 120) + ')';
+  }
+  const statusEl = document.getElementById('dlgUpdStatus');
+  const barWrap = document.getElementById('dlgUpdBarWrap');
+  const bar = document.getElementById('dlgUpdBar');
+  const btnCheck = document.getElementById('btnCheckUpd');
+  const btnApply = document.getElementById('btnApplyUpd');
+  const btnRelaunch = document.getElementById('btnRelaunchUpd');
+  if (!statusEl) return;
+
+  btnApply.classList.add('hidden');
+  btnRelaunch.classList.add('hidden');
+  barWrap.classList.add('hidden');
+  btnCheck.disabled = !!(st.checking || st.applying);
+
+  const pr = st.progress || null;
+  const chk = st.check || null;
+
+  if (st.checking) {
+    statusEl.style.color = '#76caeb';
+    statusEl.textContent = tr('updChecking');
+    return;
+  }
+  if (pr && pr.active) {
+    const pct = pr.bytes_total > 0 ? Math.min(99, Math.round((pr.bytes_done / pr.bytes_total) * 100)) : 0;
+    barWrap.classList.remove('hidden');
+    bar.style.width = Math.max(3, pct) + '%';
+    statusEl.style.color = '#76caeb';
+    statusEl.textContent = pr.stage === 'applying' ? tr('updApplying') : tr('updDownloading')(pr.current_file || '', pct);
+    return;
+  }
+  if (pr && pr.stage === 'done') {
+    if (pr.restart_required) {
+      statusEl.style.color = '#90ba3c';
+      statusEl.textContent = tr('updRestart');
+      btnRelaunch.classList.remove('hidden');
+    } else {
+      statusEl.style.color = '#90ba3c';
+      statusEl.textContent = tr('updDone');
+    }
+    return;
+  }
+  if (pr && pr.stage === 'error') {
+    statusEl.style.color = '#f3c4c5';
+    statusEl.textContent = pr.error === 'close_game_first' ? tr('updCloseGame') : friendlyError(pr.error);
+    return;
+  }
+  if (chk) {
+    if (!chk.ok) {
+      statusEl.style.color = '#f3c4c5';
+      statusEl.textContent = chk.error === 'invalid_signature' ? tr('updBadSig') : friendlyError(chk.error);
+    } else if (chk.has_any_update) {
+      const label = chk.has_launcher_update ? ('v' + chk.remote_launcher_version) : chk.remote_game_version;
+      const notes = curLang === 'ru' ? (chk.notes_ru || chk.notes_en || '') : (chk.notes_en || chk.notes_ru || '');
+      statusEl.style.color = '#90ba3c';
+      statusEl.textContent = tr('updAvailable')(label, fmtBytes(chk.total_download_bytes || 0)) + (notes ? (' - ' + notes) : '');
+      btnApply.classList.remove('hidden');
+    } else {
+      statusEl.style.color = '#90ba3c';
+      statusEl.textContent = tr('updUpToDate');
+    }
+  } else {
+    statusEl.style.color = '#8f98a0';
+    statusEl.textContent = '';
+  }
+}
+
+function renderScreenshots() {
+  const grid = document.getElementById('ssGrid');
+  const detail = document.getElementById('ssDetail');
+  if (!grid || !detail) return;
+  grid.textContent = '';
+  if (!screenshots || screenshots.length === 0) {
+    detail.textContent = '';
+    const emptyEl = document.createElement('div');
+    emptyEl.className = 'ss_empty';
+    emptyEl.textContent = tr('ssEmpty');
+    detail.appendChild(emptyEl);
+    return;
+  }
+  if (!selectedShot || !screenshots.some(s => s.filename === selectedShot)) {
+    selectedShot = screenshots[0].filename;
+  }
+  screenshots.forEach(s => {
+    const card = document.createElement('div');
+    card.className = 'ss_card' + (s.filename === selectedShot ? ' sel' : '');
+    card.onclick = () => { selectedShot = s.filename; renderScreenshots(); };
+    const img = document.createElement('img');
+    img.src = '/local-screenshots/' + encodeURIComponent(s.filename);
+    const meta = document.createElement('div');
+    meta.className = 'ss_meta';
+    const ts = document.createElement('span');
+    ts.textContent = s.timestamp || s.filename;
+    meta.appendChild(ts);
+    if (s.uploaded_url) {
+      const cl = document.createElement('span');
+      cl.className = 'ss_cloud';
+      cl.textContent = 'CLOUD';
+      meta.appendChild(cl);
+    }
+    card.appendChild(img);
+    card.appendChild(meta);
+    grid.appendChild(card);
+  });
+
+  const cur = screenshots.find(s => s.filename === selectedShot) || screenshots[0];
+  detail.innerHTML = '';
+  const prev = document.createElement('img');
+  prev.className = 'ss_preview';
+  prev.src = '/local-screenshots/' + encodeURIComponent(cur.filename);
+  const info = document.createElement('div');
+  info.className = 'ss_info';
+  info.textContent = cur.filename + (cur.width && cur.height ? (' (' + cur.width + 'x' + cur.height + ')') : '') + (cur.timestamp ? (' - ' + cur.timestamp) : '');
+  const cap = document.createElement('input');
+  cap.id = 'inpSsCaption';
+  cap.className = 'steam_text_input';
+  cap.placeholder = tr('ssCaptionPh');
+  cap.value = cur.caption || '';
+
+  const acts = document.createElement('div');
+  acts.className = 'ss_actions';
+  const btnUp = document.createElement('button');
+  btnUp.id = 'btnSsUpload';
+  btnUp.className = 'vgui_btn green';
+  const alreadyUp = !!(cur.uploaded_url && cur.uploaded_url.length > 0);
+  btnUp.disabled = alreadyUp;
+  btnUp.textContent = alreadyUp ? tr('ssAlreadyUploaded') : tr('ssUpload');
+  btnUp.onclick = () => {
+    if (btnUp.disabled || (cur.uploaded_url && cur.uploaded_url.length > 0)) return;
+    btnUp.disabled = true;
+    btnUp.textContent = tr('ssUploading');
+    const stEl = document.getElementById('ssStatus');
+    if (stEl) stEl.textContent = '';
+    sendIpc('upload_screenshot', { filename: cur.filename, caption: cap.value });
+  };
+  const btnDel = document.createElement('button');
+  btnDel.className = 'vgui_btn';
+  btnDel.textContent = tr('ssDelete');
+  btnDel.onclick = () => sendIpc('delete_screenshot', { filename: cur.filename });
+  acts.appendChild(btnUp);
+  acts.appendChild(btnDel);
+
+  const stEl = document.getElementById('ssStatus');
+  if (stEl) {
+    if (alreadyUp) {
+      stEl.style.color = '#90ba3c';
+      stEl.textContent = tr('ssUploaded');
+    } else {
+      stEl.textContent = '';
+    }
+  }
+
+  detail.appendChild(prev);
+  detail.appendChild(info);
+  detail.appendChild(cap);
+  detail.appendChild(acts);
+}
+
+function saveAndClose() {
+  sendIpc('save_config', {
+    game_dir: document.getElementById('inpGameDir').value,
+    launch_options: document.getElementById('inpLaunch').value,
+    web_base_url: document.getElementById('inpWebUrl').value,
+    lang: document.getElementById('inpLang').value,
+    cloud_sync_enabled: document.getElementById('chkCloudSync').checked,
+    auto_check_updates: document.getElementById('chkAutoUpdates').checked,
+    overlay: {
+      toast_online: document.getElementById('chkToastOnline').checked,
+      toast_ingame: document.getElementById('chkToastInGame').checked,
+      toast_message: document.getElementById('chkToastMsg').checked,
+      toast_invite: document.getElementById('chkToastInvite').checked,
+      toast_screenshot: document.getElementById('chkToastShot').checked,
+      toast_achievement: document.getElementById('chkToastAch').checked,
+      sound_shutter: document.getElementById('chkSoundShutter').checked,
+      sound_toast: document.getElementById('chkSoundToast').checked,
+      lang_ru: document.getElementById('inpLang').value === 'ru'
+    }
+  });
+}
+
+window.__applySettingsConfig = function(cfg, pane, overlayCfg, extra) {
+  if (cfg) {
+    document.getElementById('inpGameDir').value = cfg.game_dir || '';
+    document.getElementById('inpLaunch').value = cfg.launch_options || '';
+    document.getElementById('inpWebUrl').value = cfg.web_base_url || 'https://beta-de.rbrn.cc';
+    document.getElementById('inpLang').value = cfg.lang || 'en';
+    document.getElementById('chkCloudSync').checked = cfg.cloud_sync_enabled !== false;
+    document.getElementById('chkAutoUpdates').checked = cfg.auto_check_updates !== false;
+    applyLang(cfg.lang || 'en');
+  }
+  if (overlayCfg) {
+    document.getElementById('chkToastOnline').checked = overlayCfg.toast_online !== false;
+    document.getElementById('chkToastInGame').checked = overlayCfg.toast_ingame !== false;
+    document.getElementById('chkToastMsg').checked = overlayCfg.toast_message !== false;
+    document.getElementById('chkToastInvite').checked = overlayCfg.toast_invite !== false;
+    document.getElementById('chkToastShot').checked = overlayCfg.toast_screenshot !== false;
+    document.getElementById('chkToastAch').checked = overlayCfg.toast_achievement !== false;
+    document.getElementById('chkSoundShutter').checked = overlayCfg.sound_shutter !== false;
+    document.getElementById('chkSoundToast').checked = overlayCfg.sound_toast !== false;
+  }
+  if (extra) {
+    const verEl = document.getElementById('lblClientVer');
+    if (verEl && extra.launcher_version) {
+      verEl.textContent = 'v' + extra.launcher_version + ' (Build ' + (extra.launcher_build || 120) + ')';
+    }
+  }
+  if (pane) showPane(pane);
+};
+
+window.__applyCloudState = function(st) {
+  if (st) renderCloudState(st);
+};
+
+window.__applyUpdateState = function(st) {
+  if (st) renderUpdateState(st);
+};
+
+window.__applyScreenshots = function(list) {
+  screenshots = Array.isArray(list) ? list : [];
+  renderScreenshots();
+};
+
+window.__onScreenshotUploadResult = function(res) {
+  const st = document.getElementById('ssStatus');
+  if (res && res.ok) {
+    if (st) { st.style.color = '#90ba3c'; st.textContent = tr('ssUploaded'); }
+    const b = document.getElementById('btnSsUpload');
+    if (b) { b.disabled = true; b.textContent = tr('ssAlreadyUploaded'); }
+    sendIpc('refresh_screenshots');
+  } else {
+    const err = res && res.error ? res.error : '';
+    let msg = tr('ssUploadErr');
+    if (err === 'prime_required') msg = tr('ssPrimeRequired');
+    else if (err === 'rate_limited') msg = tr('ssRateLimited');
+    else if (err === 'quota_exceeded') msg = tr('ssQuotaExceeded');
+    else if (err === 'bad_size') msg = tr('ssTooLarge');
+    if (st) { st.style.color = '#f3c4c5'; st.textContent = msg; }
+    const b = document.getElementById('btnSsUpload');
+    if (b) { b.disabled = false; b.textContent = tr('ssUpload'); }
+  }
+};
+
+window.__setPickedDir = function(dir) {
+  if (dir) document.getElementById('inpGameDir').value = dir;
+};
+
+window.__onVerifyStarted = function() {
+  const b = document.getElementById('dlgVerifyBtn');
+  const c = document.getElementById('dlgCancelBtn');
+  if (b) b.disabled = true;
+  if (c) c.classList.remove('hidden');
+  const el = document.getElementById('dlgVerifyOut');
+  el.style.color = '#a8acb3';
+  el.textContent = tr('verifying') + ' 0%';
+};
+
+window.__applyVerifyProgress = function(p) {
+  if (!p) return;
+  const pct = p.bytes_total > 0 ? Math.min(99, Math.round((p.bytes_done / p.bytes_total) * 100)) : 0;
+  const el = document.getElementById('dlgVerifyOut');
+  el.style.color = '#a8acb3';
+  el.textContent = tr('verifying') + ' ' + pct + '%';
+};
+
+window.__applyVerifyReport = function(rep) {
+  if (!rep) return;
+  const b = document.getElementById('dlgVerifyBtn');
+  const c = document.getElementById('dlgCancelBtn');
+  if (b) b.disabled = false;
+  if (c) c.classList.add('hidden');
+  const el = document.getElementById('dlgVerifyOut');
+  if (rep.cancelled) {
+    el.textContent = tr('verifyCancelled');
+    el.style.color = '#a8acb3';
+    return;
+  }
+  if (rep.failed === 0) {
+    el.textContent = tr('verifyOk');
+    el.style.color = '#90ba3c';
+  } else {
+    el.textContent = tr('verifyFail')(rep.failed);
+    el.style.color = '#f3c4c5';
+  }
+};
+
+window.__applyInstallState = function(st) {
+  if (!st) return;
+  const b = document.getElementById('dlgVerifyBtn');
+  const c = document.getElementById('dlgCancelBtn');
+  const el = document.getElementById('dlgVerifyOut');
+  const pr = st.progress || null;
+  const active = !!(st.installing || (pr && pr.active));
+  if (b) b.disabled = active;
+  if (c) c.classList.toggle('hidden', !active);
+  if (!el || !pr) return;
+  if (active) {
+    el.style.color = '#a8acb3';
+    if (pr.stage === 'fetching_manifest') {
+      el.textContent = tr('instFetching');
+    } else if (pr.stage === 'scanning') {
+      const pct = pr.bytes_total > 0
+        ? Math.min(99, Math.round((pr.bytes_done / pr.bytes_total) * 100))
+        : (pr.files_total > 0 ? Math.min(99, Math.round((pr.files_done / pr.files_total) * 100)) : 0);
+      el.textContent = tr('instScanning')(pr.files_done || 0, pr.files_total || 0) + (pct > 0 ? (' (' + pct + '%)') : '');
+    } else {
+      const pct = pr.bytes_total > 0
+        ? Math.min(99, Math.round((pr.bytes_done / pr.bytes_total) * 100))
+        : (pr.files_total > 0 ? Math.min(99, Math.round((pr.files_done / pr.files_total) * 100)) : 2);
+      el.textContent = tr('instDownloading')(pct, pr.files_done || 0, pr.files_total || 0, fmtBytes(pr.bytes_done || 0), fmtBytes(pr.bytes_total || 0));
+    }
+    return;
+  }
+  if (pr.stage === 'done') {
+    el.style.color = '#90ba3c';
+    el.textContent = tr('instDone')(pr.files_downloaded || 0, pr.files_skipped || 0);
+  } else if (pr.stage === 'cancelled') {
+    el.style.color = '#a8acb3';
+    el.textContent = tr('instCancelled');
+  } else if (pr.stage === 'error') {
+    el.style.color = '#f3c4c5';
+    el.textContent = friendlyError(pr.error);
+  }
+};
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') sendIpc('close');
+});
+document.addEventListener('contextmenu', e => e.preventDefault());
+window.addEventListener('DOMContentLoaded', () => {
+  applyLang(curLang);
+  sendIpc('ready');
+});
+</script>
+</body>
+</html>
