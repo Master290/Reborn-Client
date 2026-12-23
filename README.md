@@ -1,3 +1,5 @@
+![Reborn logo](https://i.imgur.com/DUZk08U.png)
+
 # Reborn-Client
 
 Windows desktop client for Counter-Strike: Reborn (C++20, Win32, WebView2).
