@@ -20,6 +20,8 @@ add_executable(csreborn-launcher WIN32
     src/cloud_sync.cpp
     src/verifier.cpp
     src/workshop_sync.cpp
+    src/backend_tunnel.cpp
+    src/tls_transport.cpp
     src/popup_menu.cpp
     src/webview_host.cpp
     res/assets.rc
@@ -64,6 +66,8 @@ target_link_libraries(csreborn-launcher PRIVATE
     comctl32
     version
     winhttp
+    ws2_32
+    secur32
 )
 
 # Unit tests binary for config + launch options + protocol + ECDSA updater + Steam Cloud CFG + verifier + workshop sync
