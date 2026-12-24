@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Friends</title>
+<link rel="stylesheet" href="/steam2018.css">
+</head>
+<body>
+<div class="tool_root">
+  <div class="tool_topbar">
+    <span class="tool_title" id="friendsMenuBtn" style="display:inline-flex;align-items:center;gap:4px;cursor:default;padding:2px 4px;" onmousedown="event.stopPropagation()" onclick="openStatusMenu(this)">
+      <span id="ttlFriends">Friends</span> <img id="friendsMenuArrow" src="/graphics/icon_down_default.png" alt="" style="display:none;">
+    </span>
+    <div class="tool_drag" onmousedown="if(event.button===0) sendIpc('drag')"></div>
+    <div class="win_ctrls" style="margin:0;">
+      <button class="win_glyph win_min" id="btnMin" onclick="sendIpc('minimize')" title="Minimize"></button>
+      <button class="win_glyph win_close" id="btnClose" onclick="sendIpc('close')" title="Close"></button>
+    </div>
+  </div>
+
+  <div class="friends_self_panel">
+    <div class="friend_avatar_box">
+      <img class="av" id="selfAv" src="/graphics/steam_avatar_default.jpg" alt="">
+      <img class="bd" id="selfBd" src="/graphics/avatarBorderOffline.png" alt="">
+    </div>
+    <div style="min-width:0;flex:1;">
+      <div class="friend_name offline" id="selfName" style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;" onmousedown="event.stopPropagation()" onclick="openStatusMenu(this)">
+        <span id="selfNameTxt">Offline</span><img id="selfArrow" src="/graphics/icon_down_default.png" alt="" style="display:none;">
+      </div>
+      <div class="friend_sub" id="selfSub" style="cursor:pointer;" onmousedown="event.stopPropagation()" onclick="openStatusMenu(this)">Sign in to view friends</div>
+    </div>
+  </div>
+
+  <div class="friends_search_row">
+    <span class="search_icon"></span>
+    <input id="fSearch" class="lib_search_input" style="flex:1;width:auto;" placeholder="Search" oninput="renderList()">
+  </div>
+
+  <div class="friends_list_box" id="buddyList">
+    <div style="padding:12px;color:#6d737e;font-size:12px;">Loading friends...</div>
+  </div>
+
+  <div class="friends_footer">
+    <button class="add_friend_btn" id="btnAddFriend" onclick="sendIpc('open_friends_web')">Add a Friend...</button>
+  </div>
+</div>
+
+<script>
+const I18N = {
+  en: {
+    friends: 'Friends',
+    min: 'Minimize',
+    close: 'Close',
+    search: 'Search',
+    addFriend: 'Add a Friend...',
+    offline: 'Offline',
+    online: 'Online',
+    away: 'Away',
+    invisible: 'Invisible',
+    ingame: 'In-Game',
+    playingGame: 'In-Game: Counter-Strike: Reborn',
+    signInHint: 'Click to sign in',
+    authNeeded: 'Sign in to view your friends list.',
+    emptyList: 'Your friends list is empty.',
+    offlineFriendsMsg: 'You are currently offline.',
+    signInOnline: 'Sign in',
+  },
+  ru: {
+    friends: 'Друзья',
+    min: 'Свернуть',
+    close: 'Закрыть',
+    search: 'Поиск',
+    addFriend: 'Добавить друга...',
+    offline: 'Не в сети',
+    online: 'В сети',
+    away: 'Нет на месте',
+    invisible: 'Невидимка',
+    ingame: 'В игре',
+    playingGame: 'В игре: Counter-Strike: Reborn',
+    signInHint: 'Нажмите, чтобы войти',
+    authNeeded: 'Войдите в аккаунт, чтобы видеть список друзей.',
+    emptyList: 'Список друзей пуст.',
+    offlineFriendsMsg: 'Вы сейчас не в сети.',
+    signInOnline: 'Войти в сеть',
+  },
+};
+
+let fState = {
+  lang: 'en',
+  web_base_url: 'https://beta-de.rbrn.cc',
+  authenticated: false,
+  user: null,
+  friends: [],
+  unread_by_friend: {},
+  game_running: false,
+  presence_mode: 'online',
+  selectedSid: null,
+};
+
+function tr(k) {
+  const d = I18N[fState.lang === 'ru' ? 'ru' : 'en'];
+  return d[k] || I18N.en[k] || k;
+}
+
+function sendIpc(action, payload) {
+  try { window.ipc.postMessage(JSON.stringify({ window: 'friends', action, payload: payload === undefined ? null : payload })); } catch (_) {}
+}
+function esc(s) {
+  return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function safeAvatarUrl(raw) {
+  if (!raw || typeof raw !== 'string') return '/graphics/steam_avatar_default.jpg';
+  if (raw.startsWith('/') && !raw.startsWith('//') && !raw.includes('..') && !raw.includes('\\')) {
+    return fState.web_base_url + raw;
+  }
+  if (raw.startsWith('https://')) {
+    return raw;
+  }
+  return '/graphics/steam_avatar_default.jpg';
+}
+
+function openStatusMenu(el) {
+  if (!fState.authenticated) {
+    if (el && (el.id === 'selfName' || el.id === 'selfSub')) {
+      sendIpc('open_login');
+    }
+    return;
+  }
+  const r = el.getBoundingClientRect();
+  sendIpc('open_status_menu', { x: Math.round(r.left), y: Math.round(r.bottom + 2) });
+}
+
+function selectFriend(sid) {
+  fState.selectedSid = sid;
+  renderList();
+}
+
+function openFriendCtx(ev, sid) {
+  ev.preventDefault();
+  ev.stopPropagation();
+  fState.selectedSid = sid;
+  renderList();
+  sendIpc('friend_ctx_menu', { sid, x: Math.round(ev.clientX), y: Math.round(ev.clientY) });
+}
+
+function openFriendChat(sid) {
+  sendIpc('open_chat', sid);
+}
+
+function renderList() {
+  document.getElementById('ttlFriends').textContent = tr('friends');
+  document.getElementById('btnMin').title = tr('min');
+  document.getElementById('btnClose').title = tr('close');
+  document.getElementById('fSearch').placeholder = tr('search');
+  document.getElementById('btnAddFriend').textContent = tr('addFriend');
+  const menuBtn = document.getElementById('friendsMenuBtn');
+  const menuArrow = document.getElementById('friendsMenuArrow');
+  if (menuBtn) menuBtn.style.cursor = fState.authenticated ? 'pointer' : 'default';
+  if (menuArrow) menuArrow.style.display = fState.authenticated ? 'inline' : 'none';
+
+  const selfName = document.getElementById('selfName');
+  const selfNameTxt = document.getElementById('selfNameTxt');
+  const selfArrow = document.getElementById('selfArrow');
+  const selfSub = document.getElementById('selfSub');
+  const selfAv = document.getElementById('selfAv');
+  const selfBd = document.getElementById('selfBd');
+
+  const pm = fState.presence_mode || (fState.user && fState.user.presence_mode) || 'online';
+
+  if (fState.authenticated && fState.user) {
+    const u = fState.user;
+    const os = (u.online_status || '').toLowerCase();
+    selfNameTxt.textContent = u.persona_name || u.username;
+    selfArrow.style.display = 'inline';
+
+    if (pm === 'offline') {
+      selfName.className = 'friend_name offline';
+      selfSub.textContent = tr('offline');
+      selfBd.src = '/graphics/avatarBorderOffline.png';
+    } else if (pm === 'invisible') {
+      selfName.className = 'friend_name offline';
+      selfSub.textContent = tr('invisible');
+      selfBd.src = '/graphics/avatarBorderOffline.png';
+    } else if (os === 'ingame' || (fState.game_running && pm === 'online')) {
+      selfName.className = 'friend_name ingame';
+      selfSub.textContent = tr('playingGame');
+      selfBd.src = '/graphics/avatarBorderInGame.png';
+    } else if (pm === 'away' || os === 'away') {
+      selfName.className = 'friend_name online';
+      selfSub.textContent = tr('away');
+      selfBd.src = '/graphics/avatarBorderOnline.png';
+    } else {
+      selfName.className = 'friend_name online';
+      selfSub.textContent = tr('online');
+      selfBd.src = '/graphics/avatarBorderOnline.png';
+    }
+
+    if (u.avatar_url) selfAv.src = safeAvatarUrl(u.avatar_url);
+  } else {
+    selfNameTxt.textContent = tr('offline');
+    selfArrow.style.display = 'none';
+    selfName.className = 'friend_name offline';
+    selfSub.textContent = tr('signInHint');
+    selfBd.src = '/graphics/avatarBorderOffline.png';
+    selfAv.src = '/graphics/steam_avatar_default.jpg';
+  }
+
+  const q = (document.getElementById('fSearch').value || '').trim().toLowerCase();
+  const box = document.getElementById('buddyList');
+  box.textContent = '';
+
+  if (!fState.authenticated) {
+    const msg = document.createElement('div');
+    msg.style.padding = '12px';
+    msg.style.color = '#6d737e';
+    msg.style.fontSize = '12px';
+    msg.textContent = tr('authNeeded');
+    box.appendChild(msg);
+    return;
+  }
+  if (pm === 'offline') {
+    const wrap = document.createElement('div');
+    wrap.style.padding = '20px 12px';
+    wrap.style.textAlign = 'center';
+    wrap.style.color = '#939aa4';
+    wrap.style.fontSize = '12px';
+    const txt = document.createElement('div');
+    txt.style.marginBottom = '10px';
+    txt.textContent = tr('offlineFriendsMsg');
+    const btn = document.createElement('button');
+    btn.className = 'vgui_btn';
+    btn.type = 'button';
+    btn.textContent = tr('signInOnline');
+    btn.addEventListener('click', () => sendIpc('set_status', 'online'));
+    wrap.appendChild(txt);
+    wrap.appendChild(btn);
+    box.appendChild(wrap);
+    return;
+  }
+  const all = (fState.friends || []).filter(f => !q || (f.persona_name || '').toLowerCase().includes(q));
+  const isInGame = f => { const s = (f.online_status || '').toLowerCase(); return !!(f.in_game || s === 'ingame' || s === 'in-game'); };
+  const isAway = f => { const s = (f.online_status || '').toLowerCase(); return !isInGame(f) && s === 'away'; };
+  const isOnline = f => { const s = (f.online_status || '').toLowerCase(); return !isInGame(f) && !!(f.online || s === 'online' || s === 'away'); };
+  const ingame = all.filter(isInGame);
+  const online = all.filter(isOnline);
+  const offline = all.filter(f => !isInGame(f) && !isOnline(f));
+  const unreadMap = fState.unread_by_friend || {};
+
+  const frag = document.createDocumentFragment();
+  let renderedCount = 0;
+
+  function appendGroup(title, arr) {
+    if (!arr.length) return;
+    const hdr = document.createElement('div');
+    hdr.className = 'friends_grp_hdr';
+    hdr.textContent = title + ' (' + arr.length + ')';
+    frag.appendChild(hdr);
+
+    arr.forEach(f => {
+      if (!f || typeof f !== 'object') return;
+      const sid = String(f.steamid64 || '');
+      const ig = isInGame(f), aw = isAway(f), on = isOnline(f);
+      const cls = ig ? 'ingame' : (on ? 'online' : 'offline');
+      const bd = ig ? '/graphics/avatarBorderInGame.png' : (on ? '/graphics/avatarBorderOnline.png' : '/graphics/avatarBorderOffline.png');
+      const av = safeAvatarUrl(f.avatar_url);
+      const sub = ig ? tr('playingGame') : (aw ? tr('away') : (on ? tr('online') : tr('offline')));
+      const uc = unreadMap[sid] || 0;
+
+      const row = document.createElement('div');
+      row.className = 'friend_row' + (fState.selectedSid === sid ? ' selected' : '');
+      row.dataset.sid = sid;
+      row.addEventListener('click', () => selectFriend(row.dataset.sid));
+      row.addEventListener('dblclick', () => openFriendChat(row.dataset.sid));
+      row.addEventListener('contextmenu', (ev) => openFriendCtx(ev, row.dataset.sid));
+
+      const avBox = document.createElement('div');
+      avBox.className = 'friend_avatar_box';
+      const avImg = document.createElement('img');
+      avImg.className = 'av';
+      avImg.src = av;
+      avImg.alt = '';
+      const bdImg = document.createElement('img');
+      bdImg.className = 'bd';
+      bdImg.src = bd;
+      bdImg.alt = '';
+      avBox.appendChild(avImg);
+      avBox.appendChild(bdImg);
+
+      const meta = document.createElement('div');
+      meta.style.minWidth = '0';
+      meta.style.flex = '1';
+      const nameEl = document.createElement('div');
+      nameEl.className = 'friend_name ' + cls;
+      nameEl.textContent = String(f.persona_name || '');
+      const subEl = document.createElement('div');
+      subEl.className = 'friend_sub';
+      subEl.textContent = sub;
+      meta.appendChild(nameEl);
+      meta.appendChild(subEl);
+
+      row.appendChild(avBox);
+      row.appendChild(meta);
+      if (uc > 0) {
+        const badge = document.createElement('span');
+        badge.className = 'friend_unread_badge';
+        badge.textContent = String(uc);
+        row.appendChild(badge);
+      }
+      frag.appendChild(row);
+      renderedCount++;
+    });
+  }
+
+  appendGroup(tr('ingame'), ingame);
+  appendGroup(tr('online'), online);
+  appendGroup(tr('offline'), offline);
+
+  if (renderedCount > 0) {
+    box.appendChild(frag);
+  } else {
+    const emptyEl = document.createElement('div');
+    emptyEl.style.padding = '12px';
+    emptyEl.style.color = '#6d737e';
+    emptyEl.style.fontSize = '12px';
+    emptyEl.textContent = tr('emptyList');
+    box.appendChild(emptyEl);
+  }
+}
+
+window.__applyFriendsState = function(st) {
+  Object.assign(fState, st || {});
+  renderList();
+};
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') sendIpc('hide_popup');
+});
+document.addEventListener('mousedown', e => {
+  if (!e.target.closest('#friendsMenuBtn, #selfName, #selfSub')) sendIpc('hide_popup');
+});
+document.addEventListener('contextmenu', e => e.preventDefault());
+window.addEventListener('DOMContentLoaded', () => {
+  renderList();
+  sendIpc('ready');
+});
+</script>
+</body>
+</html>

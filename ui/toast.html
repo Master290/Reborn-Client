@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Notification</title>
+<link rel="stylesheet" href="/steam2018.css">
+</head>
+<body>
+<div class="steam_toast" id="toastBox" onclick="onToastClick()">
+  <div class="friend_avatar_box" style="flex-shrink:0;">
+    <img class="av" id="tAv" src="/graphics/steam_avatar_default.jpg" alt="">
+    <img class="bd" id="tBd" src="/graphics/avatarBorderOnline.png" alt="">
+  </div>
+  <div class="toast_text">
+    <div class="toast_name online" id="tName">Friend</div>
+    <div class="toast_line1" id="tLine1">is now Online</div>
+    <div class="toast_line2" id="tLine2"></div>
+  </div>
+</div>
+<script>
+let curToast = null;
+
+function sendIpc(action, payload) {
+  try { window.ipc.postMessage(JSON.stringify({ window: 'toast', action, payload: payload === undefined ? null : payload })); } catch (_) {}
+}
+
+function onToastClick() {
+  if (!curToast) return;
+  sendIpc('click', curToast);
+}
+
+window.__showToast = function(t) {
+  curToast = t || null;
+  if (!t) return;
+  const kind = t.kind || 'online';
+  const box = document.getElementById('toastBox');
+  const av = document.getElementById('tAv');
+  const bd = document.getElementById('tBd');
+  const nm = document.getElementById('tName');
+  const l1 = document.getElementById('tLine1');
+  const l2 = document.getElementById('tLine2');
+
+  const rawAv = (typeof t.avatar_url === 'string') ? t.avatar_url : '';
+  const safeAv = ((rawAv.startsWith('/') && !rawAv.startsWith('//') && !rawAv.includes('..') && !rawAv.includes('\\')) ||
+                  rawAv.startsWith('https://'))
+    ? rawAv
+    : '/graphics/steam_avatar_default.jpg';
+  av.src = safeAv;
+  if (kind === 'achievement') {
+    box.className = 'steam_toast is_ach';
+    bd.style.display = 'none';
+    nm.textContent = t.persona_name || 'Achievement Unlocked!';
+    nm.className = 'toast_name ach';
+    l1.textContent = t.line1 || '';
+    l1.className = 'toast_line1 ach';
+    l2.textContent = t.line2 || '';
+    l2.className = 'toast_line2';
+    return;
+  }
+  box.className = 'steam_toast';
+  bd.style.display = '';
+  const isInGame = kind === 'ingame' || t.status === 'ingame';
+  bd.src = isInGame ? '/graphics/avatarBorderInGame.png' : '/graphics/avatarBorderOnline.png';
+  nm.textContent = t.persona_name || '';
+  nm.className = 'toast_name ' + (isInGame ? 'ingame' : 'online');
+  l1.textContent = t.line1 || '';
+  l1.className = 'toast_line1';
+  l2.textContent = t.line2 || '';
+  l2.className = 'toast_line2 ' + (kind === 'ingame' ? 'ingame' : (kind === 'message' ? 'msg' : ''));
+};
+
+document.addEventListener('contextmenu', e => e.preventDefault());
+window.addEventListener('DOMContentLoaded', () => sendIpc('ready'));
+</script>
+</body>
+</html>

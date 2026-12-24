@@ -1,0 +1,14 @@
+# Build outputs
+/build/
+/cmake-build-*/
+.vs/
+.vscode/
+.idea/
+*.exe
+*.pdb
+*.obj
+*.old
+*.log
+*.pem
+*.key
+*.pkcs8

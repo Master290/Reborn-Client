@@ -1,0 +1,1967 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Reborn Client</title>
+<link rel="stylesheet" href="/steam2018.css">
+</head>
+<body>
+<div class="steam_root">
+  <div class="steam_header">
+    <div class="caption_grip" onmousedown="onDrag(event)" ondblclick="sendIpc('toggle_maximize')"></div>
+
+    <div class="steam_menubar">
+      <button class="menubar_btn" id="mb-steam" onclick="openNativeMenu('steam', this, false)" onmouseenter="hoverMenuBar('steam', this)">Reborn Client</button>
+      <button class="menubar_btn" id="mb-view" onclick="openNativeMenu('view', this, false)" onmouseenter="hoverMenuBar('view', this)">View</button>
+      <button class="menubar_btn" id="mb-friends" onclick="openNativeMenu('friends', this, false)" onmouseenter="hoverMenuBar('friends', this)">Friends</button>
+      <button class="menubar_btn" id="mb-games" onclick="openNativeMenu('games', this, false)" onmouseenter="hoverMenuBar('games', this)">Games</button>
+      <button class="menubar_btn" id="mb-help" onclick="openNativeMenu('help', this, false)" onmouseenter="hoverMenuBar('help', this)">Help</button>
+    </div>
+
+    <div class="steam_topright">
+      <button class="hdr_box_btn announce_btn" id="announceBtn" onclick="openAnnouncements()" title="News"></button>
+      <button class="hdr_box_btn inbox_btn empty" id="inboxBtn" onclick="openInbox()" title="Notifications">
+        <span id="inboxCnt"></span>
+      </button>
+
+      <button class="account_btn offline signed_out" id="accountBtn" onclick="onAccountClick(this)">
+        <img class="account_avatar" id="hdrAvatar" src="/graphics/steam_avatar_default.jpg" alt="">
+        <span class="account_status_bar"></span>
+        <span class="account_persona" id="hdrName">Sign In</span>
+        <span class="account_dropdown"></span>
+        <span class="account_balance" id="hdrBal" style="display:none;">0 ₽</span>
+      </button>
+
+      <button class="bpm_btn" id="bpmBtn" onclick="sendIpc('toggle_maximize')" title="Big Picture Mode"></button>
+
+      <div class="win_ctrls">
+        <button class="win_glyph win_min" id="minBtn" onclick="sendIpc('minimize')" title="Minimize"></button>
+        <button class="win_glyph win_max" id="maxBtn" onclick="sendIpc('toggle_maximize')" title="Maximize"></button>
+        <button class="win_glyph win_close" id="closeBtn" onclick="sendIpc('close_to_tray')" title="Close"></button>
+      </div>
+    </div>
+
+    <div class="nav_arrows">
+      <button class="nav_btn nav_back disabled" id="navBackBtn" onclick="sendIpc('web_back')" title="Back"></button>
+      <button class="nav_btn nav_fwd disabled" id="navFwdBtn" onclick="sendIpc('web_forward')" title="Forward"></button>
+    </div>
+
+    <div class="supernav_tabs">
+      <button class="supernav_tab" id="tab-store" onclick="switchTab('store', '/store')" onmouseenter="hoverSuperNav('super_store', this)" onmouseleave="leaveSuperNav()">STORE</button>
+      <button class="supernav_tab selected" id="tab-library" onclick="switchTab('library')" onmouseenter="hoverSuperNav('super_library', this)" onmouseleave="leaveSuperNav()">LIBRARY</button>
+      <button class="supernav_tab" id="tab-community" onclick="switchTab('community', '/community')" onmouseenter="hoverSuperNav('super_community', this)" onmouseleave="leaveSuperNav()">COMMUNITY</button>
+      <button class="supernav_tab" id="tab-profile" onclick="openProfileTab()" onmouseenter="hoverSuperNav('super_profile', this)" onmouseleave="leaveSuperNav()">PROFILE</button>
+    </div>
+
+    <div class="subbar_row" id="subbarLibrary">
+      <div class="lib_grouper_left">
+        <span class="search_icon"></span>
+        <input id="gameSearch" class="lib_search_input" placeholder="Search" oninput="filterGames()">
+        <button class="lib_filter_btn" onclick="openNativeMenu('super_library', this, false)">
+          <span id="lblLibFilter">GAMES</span>
+          <span class="lib_filter_arrow"></span>
+        </button>
+      </div>
+      <div class="lib_grouper_right">
+        <span class="view_lbl" id="lblView">VIEW</span>
+        <button class="view_icon_btn view_detail selected" id="btnViewDetail" onclick="setLibMode('details')" title="Details"></button>
+        <button class="view_icon_btn view_list" id="btnViewList" onclick="setLibMode('list')" title="List"></button>
+        <button class="view_icon_btn view_grid" id="btnViewGrid" onclick="setLibMode('grid')" title="Grid"></button>
+      </div>
+    </div>
+
+    <div class="subbar_row hidden" id="subbarWeb">
+      <div class="web_subbar">
+        <button class="reload_btn" id="reloadBtn" onclick="sendIpc('web_reload')" title="Reload"></button>
+        <span class="url_lock_img"></span>
+        <span class="url_text" id="urlText">https://beta-de.rbrn.cc/store</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="steam_body">
+    <div class="lib_details_view" id="view-details">
+      <div class="games_list_col">
+        <div class="list_section_hdr" id="lblInstalled">INSTALLED (1)</div>
+        <div class="game_row selected" id="gameRowCsgo" ondblclick="sendIpc('launch_game')" oncontextmenu="openGameCtx(event)">
+          <img src="/graphics/csgo_app_icon.jpg" alt="">
+          <span class="game_row_title">Counter-Strike: Global Offensive</span>
+          <span class="game_row_status" id="sidebarState"></span>
+        </div>
+      </div>
+
+      <div class="details_pane">
+        <div class="details_bg_img"></div>
+        <div class="details_bg_tint"></div>
+
+        <div class="details_content">
+          <div class="game_title_hdr">
+            <img src="/graphics/csgo_app_icon.jpg" alt="">
+            <span class="game_title_text">Counter-Strike: Global Offensive</span>
+          </div>
+
+          <div class="game_subhdr">
+            <button class="launch_btn" id="playBtn" onclick="onPrimaryGameAction()">PLAY</button>
+
+            <div class="subhdr_stat">
+              <span class="subhdr_stat_lbl" id="lblYouPlayed">YOU'VE PLAYED</span>
+              <span class="subhdr_stat_val" id="statPlayed">0 hrs</span>
+            </div>
+
+            <div class="subhdr_stat">
+              <span class="subhdr_stat_lbl" id="lblLastPlayed">LAST PLAYED</span>
+              <span class="subhdr_stat_val" id="statLastPlayed">-</span>
+            </div>
+
+            <div class="subhdr_stat cloud_stat_clickable" onclick="sendIpc('open_settings', 'cloud')" title="CS: Reborn Cloud">
+              <span class="subhdr_stat_lbl" id="lblCloudStat">CLOUD STATUS</span>
+              <span class="subhdr_stat_val" id="statCloud">Up to date</span>
+            </div>
+          </div>
+
+          <div class="upd_banner" id="libUpdBanner">
+            <span id="libUpdText"></span>
+            <div style="display:flex;gap:6px;flex-shrink:0;">
+              <button class="vgui_btn green hidden" id="libUpdApplyBtn" onclick="openDownloadsAndUpdate()">UPDATE NOW</button>
+              <button class="vgui_btn green hidden" id="libUpdRestartBtn" onclick="sendIpc('relaunch_after_update')">RESTART CLIENT</button>
+            </div>
+          </div>
+
+          <div class="details_body_split">
+            <div class="details_left_col">
+              <div class="details_panel">
+                <div class="details_panel_hdr" id="lblDetailsFriends">FRIENDS</div>
+                <div class="details_friends_row" id="detailsFriends"></div>
+              </div>
+
+              <div class="details_panel" id="detailsAchPanel">
+                <div class="details_panel_hdr" id="lblDetailsAch">ACHIEVEMENTS</div>
+                <div class="details_ach_recent hidden" id="detailsAchRecent">
+                  <button type="button" class="details_ach_recent_icon" id="detailsAchRecentIcon" onclick="openMyAchievements()"></button>
+                  <div class="details_ach_recent_info">
+                    <div class="details_ach_recent_lbl" id="detailsAchRecentLbl">Most recent achievement:</div>
+                    <div class="details_ach_recent_name" id="detailsAchRecentName"></div>
+                    <div class="details_ach_recent_sub" id="detailsAchRecentSub"></div>
+                  </div>
+                </div>
+                <div class="details_ach_txt" id="detailsAchTxt"></div>
+                <div class="details_ach_bar_bg hidden" id="detailsAchBarBg">
+                  <div class="details_ach_bar_fill" id="detailsAchBarFill"></div>
+                </div>
+                <div class="details_ach_locked_lbl hidden" id="detailsAchLockedLbl">Locked Achievements</div>
+                <div class="details_ach_row" id="detailsAchRow"></div>
+                <div style="margin-top: 12px;">
+                  <button class="vgui_btn" id="btnAllAch" onclick="openMyAchievements()">VIEW ALL ACHIEVEMENTS</button>
+                </div>
+              </div>
+
+              <div class="details_panel">
+                <div class="details_panel_hdr" id="lblRecentNews">RECENT NEWS</div>
+                <div id="newsFeed"></div>
+                <div style="margin-top: 10px;">
+                  <button class="vgui_btn" id="btnAllNews" onclick="switchTab('community', '/community?cat=announcement')">VIEW ALL NEWS</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="details_right_col">
+              <div class="rightcol_hdr" id="lblLinks">LINKS</div>
+              <button class="rightcol_link" id="lnkHub" onclick="switchTab('community', '/community')">Community Hub</button>
+              <button class="rightcol_link" id="lnkAchievements" onclick="openMyAchievements()">Achievements</button>
+              <button class="rightcol_link" id="lnkStore" onclick="switchTab('store', '/store')">Store Page</button>
+              <button class="rightcol_link" id="lnkMarket" onclick="switchTab('community', '/market')">Community Market</button>
+              <button class="rightcol_link" id="lnkWorkshop" onclick="switchTab('community', '/workshop')">Workshop</button>
+              <button class="rightcol_link" id="lnkNews" onclick="switchTab('community', '/community?cat=announcement')">Related News</button>
+              <button class="rightcol_link" id="lnkDisc" onclick="switchTab('community', '/community?cat=discussion')">Discussions</button>
+              <button class="rightcol_link" id="lnkGuides" onclick="switchTab('community', '/community?cat=guide')">Guides</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="lib_list_view hidden" id="view-list">
+      <table class="list_table">
+        <thead>
+          <tr>
+            <th id="thGames">Games</th>
+            <th style="width:160px;" id="thStatus">Status</th>
+            <th style="width:140px;" id="thPlayed">Time Played</th>
+            <th style="width:150px;" id="thLastPlayed">Last Played</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="selected" ondblclick="sendIpc('launch_game')" oncontextmenu="openGameCtx(event)">
+            <td style="display:flex;align-items:center;gap:8px;">
+              <img src="/graphics/csgo_app_icon.jpg" width="16" height="16" alt="">
+              <span>Counter-Strike: Global Offensive</span>
+            </td>
+            <td id="listStatus">Ready to play</td>
+            <td id="listPlayed">0 hrs</td>
+            <td id="listLastPlayed">-</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="lib_grid_view hidden" id="view-grid">
+      <div class="grid_card" ondblclick="sendIpc('launch_game')" oncontextmenu="openGameCtx(event)">
+        <img src="/graphics/csgo_header_2018.jpg" alt="Counter-Strike: Global Offensive">
+        <div class="grid_card_overlay">
+          <button class="launch_btn" id="gridPlayBtn" onclick="onPrimaryGameAction()">PLAY</button>
+          <button class="vgui_btn" id="gridDetailsBtn" onclick="setLibMode('details')">DETAILS</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="downloads_view hidden" id="view-downloads">
+      <div class="dl_summary">
+        <div class="dl_summary_left">
+          <div class="dl_hdr" id="lblNetUsage">NETWORK USAGE</div>
+          <div class="dl_metric_row"><span class="dl_val" id="dlCurRate">0 bytes/s</span><span class="dl_lbl" id="lblCur">CURRENT</span></div>
+          <div class="dl_metric_row"><span class="dl_val" id="dlPeakRate">0 bytes/s</span><span class="dl_lbl" id="lblPeak">PEAK</span></div>
+          <div class="dl_metric_row"><span class="dl_val" id="dlTotal">0 bytes</span><span class="dl_lbl" id="lblTotal">TOTAL</span></div>
+          <div class="dl_metric_row"><span class="dl_val" id="dlDisk">Idle</span><span class="dl_lbl" id="lblDisk">DISK USAGE</span></div>
+        </div>
+        <div class="dl_summary_actions">
+          <button class="vgui_btn green hidden" id="btnApplyUpdates" onclick="sendIpc('apply_updates')">UPDATE NOW</button>
+          <button class="vgui_btn green hidden" id="btnRestartUpdates" onclick="sendIpc('relaunch_after_update')">RESTART CLIENT</button>
+          <button class="vgui_btn hidden" id="btnCancelInstall" onclick="sendIpc('cancel_install')">CANCEL</button>
+          <button class="vgui_btn hidden" id="btnCancelVerify" onclick="sendIpc('cancel_verify')">CANCEL</button>
+          <button class="vgui_btn" id="btnVerifyFiles" onclick="sendIpc('verify_files')">VERIFY FILES</button>
+          <button class="vgui_btn" id="btnCheckUpdates" onclick="sendIpc('check_updates')">CHECK FOR UPDATES</button>
+          <button class="vgui_btn" id="btnInstallPickDir" onclick="sendIpc('install_game_pick_dir')">INSTALL FOLDER</button>
+        </div>
+      </div>
+
+      <div class="dl_list_area">
+        <div class="dl_section_hdr" id="dlSectionHdr">COMPLETED</div>
+        <div class="dl_app_row">
+          <img src="/graphics/csgo_header_2018.jpg" alt="">
+          <div class="dl_app_info">
+            <div style="font-size:15px;color:#e4e9f0;margin-bottom:4px;">Counter-Strike: Global Offensive</div>
+            <div style="font-size:12px;color:#a8acb3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" id="dlVerifySummary">Ready to play</div>
+            <div class="slim_progress" style="margin-top:6px;max-width:440px;display:none;" id="dlInlineProgWrap"><div class="slim_progress_fill" id="dlInlineProgBar"></div></div>
+          </div>
+          <div class="dl_row_actions">
+            <button class="dl_pause_btn hidden" id="btnPauseDl" onclick="sendIpc('cancel_install')" title="Pause"></button>
+            <button class="launch_btn" id="dlPlayBtn" onclick="onPrimaryGameAction()">PLAY</button>
+          </div>
+        </div>
+
+        <div class="verify_list" id="verifyList"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="steam_footer">
+    <button class="add_game_btn" id="btnAddGame" onclick="sendIpc('open_settings', 'local')">ADD A GAME...</button>
+
+    <div class="status_panel" onclick="openDownloadsTab()">
+      <span class="status_title" id="footerDlTitle">DOWNLOADS</span>
+      <span class="status_sub" id="footerDlSub">0 of 0 items complete</span>
+      <div class="slim_progress" id="footerDlProg"><div class="slim_progress_fill" id="footerDlBar"></div></div>
+    </div>
+
+    <button class="view_friends_btn" id="friendsBtn" onclick="sendIpc('open_friends')">VIEW FRIENDS LIST</button>
+  </div>
+</div>
+
+<div class="vgui_ctx_menu" id="gameCtxMenu">
+  <button class="vgui_ctx_item" id="ctxPlay" onclick="hideCtx(); onPrimaryGameAction()"><b>Play Game</b></button>
+  <div class="vgui_ctx_sep"></div>
+  <button class="vgui_ctx_item" id="ctxHub" onclick="hideCtx(); switchTab('community', '/community')">View Community Hub</button>
+  <button class="vgui_ctx_item" id="ctxAch" onclick="hideCtx(); openMyAchievements()">View Achievements</button>
+  <button class="vgui_ctx_item" id="ctxStore" onclick="hideCtx(); switchTab('store', '/store')">View Store Page</button>
+  <button class="vgui_ctx_item" id="ctxVerify" onclick="hideCtx(); openDownloadsAndVerify()">Verify Integrity of Game Files...</button>
+  <button class="vgui_ctx_item" id="ctxFolder" onclick="hideCtx(); sendIpc('open_game_folder')">Browse Local Files</button>
+  <div class="vgui_ctx_sep"></div>
+  <button class="vgui_ctx_item" id="ctxProps" onclick="hideCtx(); sendIpc('open_settings', 'general')">Properties...</button>
+</div>
+
+<div class="cloud_modal_bg" id="cloudConflictModal">
+  <div class="cloud_modal">
+    <div class="cloud_modal_hdr">
+      <span id="ccTitle">Reborn Cloud - Sync Conflict</span>
+    </div>
+    <div class="cloud_modal_body">
+      <div id="ccDesc">Your local Counter-Strike: Reborn config files conflict with the ones stored in Reborn Cloud.</div>
+      <div class="cloud_conflict_grid">
+        <div class="cloud_choice_card">
+          <h4 id="ccLocalHdr">Local Files</h4>
+          <div style="font-size:11px;color:#8f98a0;" id="ccLocalTime"></div>
+          <div class="cloud_choice_files" id="ccLocalFiles"></div>
+          <button class="vgui_btn green" style="margin-top:auto;" id="ccBtnUpload" onclick="resolveCloudConflict('upload')">UPLOAD TO REBORN CLOUD</button>
+        </div>
+        <div class="cloud_choice_card">
+          <h4 id="ccCloudHdr">Cloud Files</h4>
+          <div style="font-size:11px;color:#8f98a0;" id="ccCloudTime"></div>
+          <div class="cloud_choice_files" id="ccCloudFiles"></div>
+          <button class="vgui_btn green" style="margin-top:auto;" id="ccBtnDownload" onclick="resolveCloudConflict('download')">DOWNLOAD TO THIS MACHINE</button>
+        </div>
+      </div>
+    </div>
+    <div class="cloud_modal_foot">
+      <button class="vgui_btn" id="ccBtnCancel" onclick="resolveCloudConflict('cancel')">CANCEL</button>
+    </div>
+  </div>
+</div>
+
+<div class="cloud_modal_bg" id="installModal">
+  <div class="cloud_modal inst_modal">
+    <div class="cloud_modal_hdr">
+      <span id="instDlgTitle">Install - Counter-Strike: Global Offensive</span>
+      <button class="win_glyph win_close" onclick="closeInstallModal()" title="Close"></button>
+    </div>
+    <div class="cloud_modal_body">
+      <p class="inst_intro" id="instDlgIntro">You are about to install Counter-Strike: Global Offensive.</p>
+      <div class="inst_space_grid">
+        <span class="inst_space_lbl" id="instDlgReqLbl">Disk space required:</span>
+        <span class="inst_space_val" id="instDlgReqVal">15.23 GB</span>
+        <span class="inst_space_lbl" id="instDlgAvailLbl">Disk space available:</span>
+        <span class="inst_space_val ok" id="instDlgAvailVal">-</span>
+      </div>
+      <div class="inst_sep"></div>
+      <label class="inst_loc_lbl" for="instDlgSelect" id="instDlgLocLbl">Choose location for install:</label>
+      <div class="inst_loc_row">
+        <select id="instDlgSelect" class="steam_select" onchange="onInstallDriveSelect()"></select>
+        <button class="vgui_btn" id="instDlgBrowse" onclick="sendIpc('install_dialog_browse')">BROWSE...</button>
+      </div>
+      <div class="inst_path_box" id="instDlgPathPreview">D:\Games\CSReborn</div>
+      <div class="inst_warn" id="instDlgWarn"></div>
+    </div>
+    <div class="cloud_modal_foot">
+      <button class="vgui_btn green" id="instDlgConfirm" onclick="confirmInstallModal()">INSTALL</button>
+      <button class="vgui_btn" id="instDlgCancel" onclick="closeInstallModal()">CANCEL</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const I18N = {
+  en: {
+    mbView: 'View', mbFriends: 'Friends', mbGames: 'Games', mbHelp: 'Help',
+    announceTitle: 'News', inboxTitle: 'Notifications', bpmTitle: 'Big Picture Mode',
+    minTitle: 'Minimize', maxTitle: 'Maximize', closeTitle: 'Close',
+    backTitle: 'Back', fwdTitle: 'Forward', reloadTitle: 'Reload',
+    tabStore: 'STORE', tabLibrary: 'LIBRARY', tabCommunity: 'COMMUNITY', tabProfile: 'PROFILE',
+    signIn: 'Sign In', searchPh: 'Search', libFilter: 'GAMES', viewLbl: 'VIEW',
+    viewDetail: 'Details', viewList: 'List', viewGrid: 'Grid',
+    installed: 'INSTALLED (1)', notInstalledHdr: 'GAMES (1)',
+    play: 'PLAY', installBtn: 'INSTALL',
+    pauseTitle: 'Pause download',
+    sidebarRunning: '- Running', sidebarNotInstalled: '- Not installed',
+    listReady: 'Ready to play', listRunning: 'Running', listNotInstalled: 'Not installed',
+    btnVerifyFiles: 'VERIFY FILES',
+    btnInstallPickDir: 'INSTALL FOLDER', btnCancelInstall: 'CANCEL',
+    instDlHdr: 'DOWNLOADING - COUNTER-STRIKE: REBORN',
+    instScanHdr: 'VERIFYING - COUNTER-STRIKE: REBORN',
+    instFetching: 'Preparing download...',
+    instScanning: (d, t) => 'Checking local files (' + d + ' / ' + t + ')...',
+    instDownloading: (p, df, tf, db, tb, eta, f) => 'Downloading ' + p + '% (' + db + ' / ' + tb + (eta ? (', ' + eta) : '') + ') - ' + f,
+    instFooterSub: (p, rate, eta) => 'Downloading (' + p + '%) - ' + rate + (eta ? (' - ' + eta) : ''),
+    instDone: (dl, sk) => dl === 0 ? 'All game files verified. No issues found.' : (sk > 0 ? ('Repaired ' + dl + ' files (' + sk + ' already up to date).') : ('Game installed (' + dl + ' files downloaded).')),
+    instCancelled: 'Download paused.',
+    instPlayBtn: p => 'DOWNLOADING ' + p + '%',
+    instSide: p => '- Downloading (' + p + '%)',
+    instList: p => 'Downloading - ' + p + '%',
+    errDisk: 'Not enough free disk space in the selected folder.',
+    errSig: 'Could not verify update files. Try again later.',
+    errClose: 'Close the game before updating files.',
+    errNetwork: 'Could not connect to server. Check your connection.',
+    errPath: 'Please choose a valid folder on a local drive.',
+    errDownload: 'Download interrupted. Please try again.',
+    errGeneric: 'Download failed. Please try again.',
+    noteOk: 'OK',
+    noteMissing: 'Missing',
+    noteCorrupted: 'Corrupted',
+    noteReadErr: 'Unreadable',
+    etaSec: s => s + 's left',
+    etaMin: m => m + 'm left',
+    etaHr: (h, m) => h + 'h ' + m + 'm left',
+    instDlgTitle: 'Install - Counter-Strike: Global Offensive',
+    instDlgIntro: 'You are about to install Counter-Strike: Global Offensive.',
+    instDlgReqLbl: 'Disk space required:',
+    instDlgAvailLbl: 'Disk space available:',
+    instDlgLocLbl: 'Choose location for install:',
+    instDlgBrowse: 'BROWSE...',
+    instDlgConfirm: 'INSTALL',
+    instDlgUseExisting: 'USE THIS FOLDER',
+    instDlgFoundOk: 'Installed game found in this folder.',
+    instDlgCancel: 'CANCEL',
+    instDlgFreeSuffix: 'free',
+    instDlgWarnAscii: 'The install path cannot contain Cyrillic or non-Latin characters (CS:GO 2018 requires a Latin path such as D:\\Games\\CSReborn).',
+    instDlgWarnSpace: 'There is not enough free disk space on the selected drive.',
+    instDlgWarnUnsafe: 'Please choose a folder on a local drive.',
+    youPlayed: "YOU'VE PLAYED", lastPlayed: 'LAST PLAYED',
+    detailsFriends: 'FRIENDS', recentNews: 'RECENT NEWS', viewAllNews: 'VIEW ALL NEWS',
+    detailsAch: 'ACHIEVEMENTS', viewAllAch: 'VIEW ALL ACHIEVEMENTS',
+    achMostRecent: 'Most recent achievement:',
+    achLockedHdr: 'Locked Achievements',
+    achAllUnlocked: "You've unlocked everything!",
+    achSignIn: 'Sign in to track your CS:GO achievements.',
+    achLoading: 'Loading achievements...',
+    achProgress: (u, t, p) => "You've unlocked " + u + '/' + t + ' (' + p + '%)',
+    achUnlockedOn: d => 'Unlocked ' + d,
+    achLocked: 'Locked',
+    friendsSignIn: 'Sign in to see friends playing.', friendsEmpty: 'No friends on your friends list yet.',
+    newsEmpty: 'No recent news.', readMore: 'Read more...',
+    links: 'LINKS', lnkHub: 'Community Hub', lnkAch: 'Achievements', lnkStore: 'Store Page', lnkMarket: 'Community Market',
+    lnkWorkshop: 'Workshop', lnkNews: 'Related News', lnkDisc: 'Discussions', lnkGuides: 'Guides',
+    thGames: 'Games', thStatus: 'Status', thPlayed: 'Time Played', thLastPlayed: 'Last Played',
+    detailsBtn: 'DETAILS',
+    netUsage: 'NETWORK USAGE', cur: 'CURRENT', peak: 'PEAK', total: 'TOTAL', disk: 'DISK USAGE',
+    zeroRate: '0 bytes/s', zeroBytes: '0 bytes', idle: 'Idle',
+    verifyBtn: 'VERIFY', cancelBtn: 'CANCEL', folderBtn: 'LOCAL FILES',
+    dlCompleted: 'COMPLETED', dlValidating: 'VALIDATING', dlReady: 'Ready to play',
+    addGame: 'ADD A GAME...', downloads: 'DOWNLOADS', dlItems0: '0 of 0 items complete',
+    friendsFooter: 'VIEW FRIENDS LIST',
+    ctxPlay: 'Play Game', ctxHub: 'View Community Hub', ctxAch: 'View Achievements', ctxStore: 'View Store Page',
+    ctxVerify: 'Verify Integrity of Game Files...', ctxFolder: 'Browse Local Files', ctxProps: 'Properties...',
+    today: 'Today', yesterday: 'Yesterday',
+    months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+    fmtDate: (d, m, y, curY) => (y === curY ? (m + ' ' + d) : (m + ' ' + d + ', ' + y)),
+    fmtHrs: h => (h < 0.1 ? '0 hrs' : (h.toFixed(1) + ' hrs')),
+    fmtMins: m => (m === 1 ? '1 min' : (m + ' mins')),
+    verifying: p => 'Validating files... ' + p + '%',
+    verifyDoneSub: 'Validation complete',
+    verifyOk: 'All files successfully validated.',
+    verifyCancelled: 'Validation cancelled.',
+    verifyFailSub: n => 'Validation errors: ' + n,
+    verifyFail: n => n + ' files failed to validate.',
+    mbps: v => v + ' MB/s',
+    wsUpdating: p => '- Updating (' + p + '%)',
+    wsUpdatingList: p => 'Updating - ' + p + '%',
+    wsPlayBtn: p => 'UPDATING ' + p + '%',
+    wsDlHdr: 'DOWNLOADING - WORKSHOP CONTENT',
+    wsDlSummary: (title, p, done, tot) => 'Workshop Content: ' + title + ' (' + p + '% - ' + done + ' / ' + tot + ')',
+    wsFooterSub: (title, p, rate) => title + ' (' + p + '%) - ' + rate,
+    wsDoneFooter: n => n + ' of ' + n + ' Workshop items ready',
+    wsDoneSummary: n => 'Workshop content synced (' + n + ' maps installed)',
+    wsCompletedTag: 'Workshop map installed',
+    cloudStatLbl: 'CLOUD STATUS',
+    cloudDisabled: 'Disabled',
+    cloudSyncing: 'Syncing...',
+    cloudSynced: 'Up to date',
+    cloudConflict: 'Out of sync',
+    cloudOffline: 'Offline',
+    cloudSignIn: 'Sign in',
+    playSyncing: 'SYNCING...',
+    btnCheckUpd: 'CHECK FOR UPDATES',
+    btnApplyUpd: 'UPDATE NOW',
+    btnRestartUpd: 'RESTART CLIENT',
+    updAvailBanner: (v, sz) => 'Update available: ' + v + ' (' + sz + ')',
+    updRestartBanner: 'Client update installed - restart Reborn Client to apply.',
+    updDlHdr: 'DOWNLOADING UPDATE',
+    updDlSummary: (f, p, d, t) => 'Updating ' + f + ' (' + p + '% - ' + d + ' / ' + t + ')',
+    updUpToDateSummary: 'Up to date',
+    updBadSigSummary: 'Update verification failed.',
+    ccTitle: 'Reborn Cloud - Sync Conflict',
+    ccDesc: 'Your local Counter-Strike: Reborn config files conflict with the ones stored in Reborn Cloud. Choose which version to keep:',
+    ccLocalHdr: 'Local Files (This PC)',
+    ccCloudHdr: 'Reborn Cloud',
+    ccBtnUpload: 'UPLOAD TO REBORN CLOUD',
+    ccBtnDownload: 'DOWNLOAD TO THIS MACHINE',
+    ccBtnCancel: 'CANCEL',
+  },
+  ru: {
+    mbView: 'Вид', mbFriends: 'Друзья', mbGames: 'Игры', mbHelp: 'Справка',
+    announceTitle: 'Объявления Reborn Client', inboxTitle: 'Уведомления', bpmTitle: 'Режим Big Picture',
+    minTitle: 'Свернуть', maxTitle: 'Развернуть', closeTitle: 'Закрыть',
+    backTitle: 'Назад', fwdTitle: 'Вперёд', reloadTitle: 'Обновить',
+    tabStore: 'МАГАЗИН', tabLibrary: 'БИБЛИОТЕКА', tabCommunity: 'СООБЩЕСТВО', tabProfile: 'ПРОФИЛЬ',
+    signIn: 'Войти', searchPh: 'Поиск', libFilter: 'ИГРЫ', viewLbl: 'ВИД',
+    viewDetail: 'Подробно', viewList: 'Список', viewGrid: 'Сетка',
+    installed: 'УСТАНОВЛЕННЫЕ (1)', notInstalledHdr: 'ИГРЫ (1)',
+    play: 'ИГРАТЬ', installBtn: 'УСТАНОВИТЬ',
+    pauseTitle: 'Приостановить загрузку',
+    sidebarRunning: '- Запущена', sidebarNotInstalled: '- Не установлена',
+    listReady: 'Готово к запуску', listRunning: 'Запущена', listNotInstalled: 'Не установлена',
+    btnVerifyFiles: 'ПРОВЕРИТЬ ФАЙЛЫ',
+    btnInstallPickDir: 'ПАПКА ИГРЫ', btnCancelInstall: 'ОТМЕНА',
+    instDlHdr: 'ЗАГРУЗКА - COUNTER-STRIKE: REBORN',
+    instScanHdr: 'ПРОВЕРКА - COUNTER-STRIKE: REBORN',
+    instFetching: 'Подготовка к загрузке...',
+    instScanning: (d, t) => 'Проверка файлов (' + d + ' / ' + t + ')...',
+    instDownloading: (p, df, tf, db, tb, eta, f) => 'Загрузка ' + p + '% (' + db + ' / ' + tb + (eta ? (', ' + eta) : '') + ') - ' + f,
+    instFooterSub: (p, rate, eta) => 'Загрузка (' + p + '%) - ' + rate + (eta ? (' - ' + eta) : ''),
+    instDone: (dl, sk) => dl === 0 ? 'Все файлы игры проверены. Ошибок не найдено.' : (sk > 0 ? ('Восстановлено файлов: ' + dl + ' (актуальных: ' + sk + ').') : ('Игра установлена (загружено файлов: ' + dl + ').')),
+    instCancelled: 'Загрузка приостановлена.',
+    instPlayBtn: p => 'ЗАГРУЗКА ' + p + '%',
+    instSide: p => '- Загрузка (' + p + '%)',
+    instList: p => 'Загрузка - ' + p + '%',
+    errDisk: 'Недостаточно свободного места на диске.',
+    errSig: 'Не удалось проверить файлы обновления. Попробуйте позже.',
+    errClose: 'Закройте игру перед обновлением файлов.',
+    errNetwork: 'Не удалось подключиться к серверу. Проверьте соединение.',
+    errPath: 'Выберите допустимую папку на локальном диске.',
+    errDownload: 'Загрузка прервана. Попробуйте ещё раз.',
+    errGeneric: 'Ошибка загрузки. Попробуйте ещё раз.',
+    noteOk: 'OK',
+    noteMissing: 'Отсутствует',
+    noteCorrupted: 'Повреждён',
+    noteReadErr: 'Недоступен',
+    etaSec: s => 'осталось ' + s + ' с',
+    etaMin: m => 'осталось ' + m + ' мин',
+    etaHr: (h, m) => 'осталось ' + h + ' ч ' + m + ' мин',
+    instDlgTitle: 'Установка - Counter-Strike: Global Offensive',
+    instDlgIntro: 'Вы собираетесь установить Counter-Strike: Global Offensive.',
+    instDlgReqLbl: 'Требуется места на диске:',
+    instDlgAvailLbl: 'Доступно места на диске:',
+    instDlgLocLbl: 'Выберите папку для установки:',
+    instDlgBrowse: 'ОБЗОР...',
+    instDlgConfirm: 'УСТАНОВИТЬ',
+    instDlgUseExisting: 'ВЫБРАТЬ ПАПКУ',
+    instDlgFoundOk: 'В этой папке уже найдена установленная игра.',
+    instDlgCancel: 'ОТМЕНА',
+    instDlgFreeSuffix: 'свободно',
+    instDlgWarnAscii: 'Путь установки не должен содержать кириллицу (движок CS:GO 2018 требует латинский путь, например D:\\Games\\CSReborn).',
+    instDlgWarnSpace: 'На выбранном диске недостаточно свободного места.',
+    instDlgWarnUnsafe: 'Выберите папку на локальном диске.',
+    youPlayed: 'ВЫ ИГРАЛИ', lastPlayed: 'ПОСЛЕДНИЙ ЗАПУСК',
+    detailsFriends: 'ДРУЗЬЯ', recentNews: 'ПОСЛЕДНИЕ НОВОСТИ', viewAllNews: 'ПОКАЗАТЬ ВСЕ НОВОСТИ',
+    detailsAch: 'ДОСТИЖЕНИЯ', viewAllAch: 'ПОСМОТРЕТЬ ВСЕ ДОСТИЖЕНИЯ',
+    achMostRecent: 'Последнее достижение:',
+    achLockedHdr: 'Неоткрытые достижения',
+    achAllUnlocked: 'Вы открыли все достижения!',
+    achSignIn: 'Войдите в аккаунт, чтобы отслеживать достижения CS:GO.',
+    achLoading: 'Загрузка достижений...',
+    achProgress: (u, t, p) => 'Вы открыли ' + u + ' из ' + t + ' (' + p + '%)',
+    achUnlockedOn: d => 'Получено: ' + d,
+    achLocked: 'Не получено',
+    friendsSignIn: 'Войдите в аккаунт, чтобы видеть друзей в сети.', friendsEmpty: 'У вас пока нет друзей в списке.',
+    newsEmpty: 'Нет свежих новостей.', readMore: 'Подробнее...',
+    links: 'ССЫЛКИ', lnkHub: 'Центр сообщества', lnkAch: 'Достижения', lnkStore: 'Страница в магазине', lnkMarket: 'Торговая площадка',
+    lnkWorkshop: 'Мастерская', lnkNews: 'Связанные новости', lnkDisc: 'Обсуждения', lnkGuides: 'Руководства',
+    thGames: 'Игры', thStatus: 'Статус', thPlayed: 'Вы играли', thLastPlayed: 'Последний запуск',
+    detailsBtn: 'ПОДРОБНЕЕ',
+    netUsage: 'СЕТЕВАЯ АКТИВНОСТЬ', cur: 'ТЕКУЩАЯ', peak: 'ПИК', total: 'ВСЕГО', disk: 'ИСПОЛЬЗОВАНИЕ ДИСКА',
+    zeroRate: '0 байт/с', zeroBytes: '0 байт', idle: 'Ожидание',
+    verifyBtn: 'ПРОВЕРИТЬ', cancelBtn: 'ОТМЕНА', folderBtn: 'ФАЙЛЫ',
+    dlCompleted: 'ЗАВЕРШЕНО', dlValidating: 'ПРОВЕРКА', dlReady: 'Готово к запуску',
+    addGame: 'ДОБАВИТЬ ИГРУ...', downloads: 'ЗАГРУЗКИ', dlItems0: '0 из 0 объектов завершено',
+    friendsFooter: 'ДРУЗЬЯ',
+    ctxPlay: 'Играть', ctxHub: 'Центр сообщества', ctxAch: 'Достижения', ctxStore: 'Страница в магазине',
+    ctxVerify: 'Проверить целостность файлов...', ctxFolder: 'Просмотреть локальные файлы', ctxProps: 'Свойства...',
+    today: 'Сегодня', yesterday: 'Вчера',
+    months: ['янв.', 'февр.', 'мар.', 'апр.', 'мая', 'июн.', 'июл.', 'авг.', 'сент.', 'окт.', 'нояб.', 'дек.'],
+    fmtDate: (d, m, y, curY) => (y === curY ? (d + ' ' + m) : (d + ' ' + m + ' ' + y)),
+    fmtHrs: h => (h < 0.1 ? '0 ч.' : (h.toFixed(1) + ' ч.')),
+    fmtMins: m => (m + ' мин.'),
+    verifying: p => 'Проверка файлов... ' + p + '%',
+    verifyDoneSub: 'Проверка завершена',
+    verifyOk: 'Все файлы успешно прошли проверку.',
+    verifyCancelled: 'Проверка отменена.',
+    verifyFailSub: n => 'Ошибки проверки: ' + n,
+    verifyFail: n => 'Не удалось проверить файлы (' + n + ').',
+    mbps: v => v + ' МБ/с',
+    wsUpdating: p => '- Обновление (' + p + '%)',
+    wsUpdatingList: p => 'Обновление - ' + p + '%',
+    wsPlayBtn: p => 'ОБНОВЛЕНИЕ ' + p + '%',
+    wsDlHdr: 'ЗАГРУЗКА - КОНТЕНТ МАСТЕРСКОЙ',
+    wsDlSummary: (title, p, done, tot) => 'Контент Мастерской: ' + title + ' (' + p + '% - ' + done + ' / ' + tot + ')',
+    wsFooterSub: (title, p, rate) => title + ' (' + p + '%) - ' + rate,
+    wsDoneFooter: n => 'Мастерская: ' + n + ' из ' + n + ' готово',
+    wsDoneSummary: n => 'Контент Мастерской синхронизирован (карт: ' + n + ')',
+    wsCompletedTag: 'Карта Мастерской установлена',
+    cloudStatLbl: 'ОБЛАКО REBORN',
+    cloudDisabled: 'Отключено',
+    cloudSyncing: 'Синхронизация...',
+    cloudSynced: 'Актуально',
+    cloudConflict: 'Конфликт',
+    cloudOffline: 'Не в сети',
+    cloudSignIn: 'Войдите',
+    playSyncing: 'СИНХР...',
+    btnCheckUpd: 'ПРОВЕРИТЬ ОБНОВЛЕНИЯ',
+    btnApplyUpd: 'ОБНОВИТЬ СЕЙЧАС',
+    btnRestartUpd: 'ПЕРЕЗАПУСТИТЬ',
+    updAvailBanner: (v, sz) => 'Доступно обновление ' + v + ' (' + sz + ')',
+    updRestartBanner: 'Обновление установлено - перезапустите Reborn Client.',
+    updDlHdr: 'ЗАГРУЗКА ОБНОВЛЕНИЯ',
+    updDlSummary: (f, p, d, t) => 'Обновление ' + f + ' (' + p + '% - ' + d + ' / ' + t + ')',
+    updUpToDateSummary: 'Установлена последняя версия',
+    updBadSigSummary: 'Ошибка проверки обновления.',
+    ccTitle: 'Облако Reborn - Конфликт синхронизации',
+    ccDesc: 'Локальные конфиги Counter-Strike: Reborn отличаются от сохранённых в Облаке Reborn. Выберите, какую версию использовать:',
+    ccLocalHdr: 'Локальные файлы (Этот ПК)',
+    ccCloudHdr: 'Облако Reborn',
+    ccBtnUpload: 'ОТПРАВИТЬ В ОБЛАКО',
+    ccBtnDownload: 'СКАЧАТЬ НА ЭТОТ ПК',
+    ccBtnCancel: 'ОТМЕНА',
+  },
+};
+
+let state = {
+  lang: 'en',
+  webBase: 'https://beta-de.rbrn.cc',
+  gameDir: 'D:\\Games\\CSReborn',
+  lastPlayed: null,
+  localPlaytimeSeconds: 0,
+  gameRunning: false,
+  gameInstalled: true,
+  cloudSyncEnabled: true,
+  cloudSyncing: false,
+  cloudState: null,
+  updateState: null,
+  installState: null,
+  authenticated: false,
+  user: null,
+  friends: [],
+  incomingFriendRequests: 0,
+  unreadMessagesCount: 0,
+  news: [],
+  achievements: null,
+  activeTab: 'library',
+  libMode: 'details',
+  verifyActive: false,
+  lastVerifyReport: null,
+  workshopProgress: null,
+};
+
+function fmtBytes(b) {
+  const n = Number(b || 0);
+  if (n >= 1073741824) return (n / 1073741824).toFixed(2) + (state.lang === 'ru' ? ' ГБ' : ' GB');
+  if (n >= 1048576) return (n / 1048576).toFixed(1) + (state.lang === 'ru' ? ' МБ' : ' MB');
+  if (n >= 1024) return (n / 1024).toFixed(0) + (state.lang === 'ru' ? ' КБ' : ' KB');
+  return n + (state.lang === 'ru' ? ' байт' : ' B');
+}
+function fmtRate(bps) {
+  const n = Number(bps || 0);
+  if (n >= 1048576) return (n / 1048576).toFixed(1) + (state.lang === 'ru' ? ' МБ/с' : ' MB/s');
+  if (n >= 1024) return (n / 1024).toFixed(0) + (state.lang === 'ru' ? ' КБ/с' : ' KB/s');
+  return Math.round(n) + (state.lang === 'ru' ? ' байт/с' : ' B/s');
+}
+function fmtEta(remBytes, speedBps) {
+  if (!speedBps || speedBps < 1024 || !remBytes || remBytes <= 0) return '';
+  const sec = Math.max(1, Math.round(remBytes / speedBps));
+  if (sec < 60) return tr('etaSec')(sec);
+  const mins = Math.ceil(sec / 60);
+  if (mins < 60) return tr('etaMin')(mins);
+  const hrs = Math.floor(mins / 60);
+  return tr('etaHr')(hrs, mins % 60);
+}
+function friendlyError(code) {
+  const c = String(code || '').toLowerCase();
+  if (c === 'insufficient_disk_space') return tr('errDisk');
+  if (c === 'close_game_first') return tr('errClose');
+  if (c === 'unsafe_game_dir' || c === 'cannot_create_game_dir') return tr('errPath');
+  if (c === 'invalid_signature' || c === 'missing_signature' || c === 'rollback_rejected' ||
+      c === 'downgrade_rejected' || c === 'manifest_timestamp_stale' || c === 'manifest_timestamp_future' ||
+      c === 'sha256_mismatch' || c === 'size_mismatch' || c === 'size_exceeded' ||
+      c === 'unsupported_manifest_schema' || c === 'manifest_parse_failed' || c === 'invalid_published_at') {
+    return tr('errSig');
+  }
+  if (c === 'network_unreachable' || c === 'connect_failed' || c === 'request_failed' ||
+      c === 'network_read_failed' || c === 'winhttp_open_failed' || c === 'invalid_server_url' ||
+      c.startsWith('http_')) {
+    return tr('errNetwork');
+  }
+  if (c === 'download_failed' || c === 'apply_game_file_failed' || c === 'move_failed') {
+    return tr('errDownload');
+  }
+  return tr('errGeneric');
+}
+function friendlyVerifyNote(note) {
+  const n = String(note || '').toLowerCase();
+  if (n === 'ok') return tr('noteOk');
+  if (n === 'missing') return tr('noteMissing');
+  if (n === 'corrupted') return tr('noteCorrupted');
+  if (n === 'read_error') return tr('noteReadErr');
+  return tr('noteCorrupted');
+}
+function onPrimaryGameAction() {
+  sendIpc('launch_game');
+}
+function setWebNavEnabled(enabled) {
+  document.getElementById('navBackBtn').classList.toggle('disabled', !enabled);
+  document.getElementById('navFwdBtn').classList.toggle('disabled', !enabled);
+}
+
+function tr(k) {
+  const d = I18N[state.lang === 'ru' ? 'ru' : 'en'];
+  return d[k] !== undefined ? d[k] : I18N.en[k];
+}
+
+function sendIpc(action, payload) {
+  try {
+    window.ipc.postMessage(JSON.stringify({ window: 'main', action, payload: payload === undefined ? null : payload }));
+  } catch (e) {}
+}
+
+function onDrag(ev) {
+  if (ev.button === 0) {
+    sendIpc('hide_popup');
+    sendIpc('drag');
+  }
+}
+
+function openNativeMenu(name, btn, alignRight) {
+  const r = btn.getBoundingClientRect();
+  const x = alignRight ? Math.round(r.right) : Math.round(r.left);
+  sendIpc('native_menu', { name, x, y: Math.round(r.bottom), align_right: !!alignRight });
+}
+
+function hoverMenuBar(name, btn) {
+  const r = btn.getBoundingClientRect();
+  sendIpc('hover_menubar', { name, x: Math.round(r.left), y: Math.round(r.bottom) });
+}
+
+let superLeaveTimer = null;
+function hoverSuperNav(name, btn) {
+  if (superLeaveTimer) { clearTimeout(superLeaveTimer); superLeaveTimer = null; }
+  const r = btn.getBoundingClientRect();
+  sendIpc('hover_supernav', { name, x: Math.round(r.left), y: Math.round(r.bottom) });
+}
+function leaveSuperNav() {
+  if (superLeaveTimer) clearTimeout(superLeaveTimer);
+  superLeaveTimer = setTimeout(() => {
+    sendIpc('leave_supernav');
+  }, 110);
+}
+
+function openGameCtx(ev) {
+  ev.preventDefault();
+  ev.stopPropagation();
+  sendIpc('hide_popup');
+  const m = document.getElementById('gameCtxMenu');
+  m.style.left = Math.min(ev.clientX, window.innerWidth - 230) + 'px';
+  m.style.top = Math.min(ev.clientY, window.innerHeight - 200) + 'px';
+  m.classList.add('open');
+}
+function hideCtx() {
+  document.getElementById('gameCtxMenu').classList.remove('open');
+}
+document.addEventListener('mousedown', (ev) => {
+  if (!ev.target.closest('#gameCtxMenu')) {
+    hideCtx();
+  }
+  if (!ev.target.closest('.menubar_btn, .account_btn, .lib_filter_btn, .supernav_tab')) {
+    sendIpc('hide_popup');
+  }
+});
+document.addEventListener('contextmenu', (ev) => {
+  if (!ev.target.closest('.game_row, .list_table tr, .grid_card')) {
+    ev.preventDefault();
+  }
+});
+document.addEventListener('keydown', (ev) => {
+  if (ev.key === 'Escape') {
+    hideCtx();
+    closeInstallModal();
+    sendIpc('hide_popup');
+  }
+});
+
+function setActiveSuperTab(tab) {
+  state.activeTab = tab;
+  ['store', 'library', 'community', 'profile'].forEach(t => {
+    document.getElementById('tab-' + t).classList.toggle('selected', t === tab);
+  });
+}
+
+function setLibMode(mode) {
+  state.libMode = mode;
+  ['details', 'list', 'grid', 'downloads'].forEach(v => {
+    const el = document.getElementById('view-' + v);
+    if (el) el.classList.toggle('hidden', v !== mode);
+  });
+  document.getElementById('btnViewDetail').classList.toggle('selected', mode === 'details');
+  document.getElementById('btnViewList').classList.toggle('selected', mode === 'list');
+  document.getElementById('btnViewGrid').classList.toggle('selected', mode === 'grid');
+}
+
+function openLibView(sub) {
+  sendIpc('hide_popup');
+  setActiveSuperTab('library');
+  setWebNavEnabled(false);
+  document.getElementById('subbarLibrary').classList.remove('hidden');
+  document.getElementById('subbarWeb').classList.add('hidden');
+  setLibMode(sub === 'downloads' ? 'downloads' : (state.libMode === 'downloads' ? 'details' : state.libMode));
+  sendIpc('show_library');
+}
+
+function openDownloadsTab() {
+  sendIpc('hide_popup');
+  setActiveSuperTab('library');
+  setWebNavEnabled(false);
+  document.getElementById('subbarLibrary').classList.remove('hidden');
+  document.getElementById('subbarWeb').classList.add('hidden');
+  setLibMode('downloads');
+  sendIpc('show_library');
+}
+
+function openDownloadsAndVerify() {
+  openDownloadsTab();
+  sendIpc('verify_files');
+}
+
+function openDownloadsAndUpdate() {
+  openDownloadsTab();
+  sendIpc('apply_updates');
+}
+
+function resolveCloudConflict(choice) {
+  const modal = document.getElementById('cloudConflictModal');
+  if (modal) modal.classList.remove('open');
+  sendIpc('cloud_resolve_conflict', choice);
+}
+
+function switchTab(tab, relPath, subKey) {
+  sendIpc('hide_popup');
+  if (tab === 'library') {
+    openLibView(subKey === 'downloads' ? 'downloads' : 'games');
+    return;
+  }
+  setActiveSuperTab(tab);
+  setWebNavEnabled(true);
+  document.getElementById('subbarLibrary').classList.add('hidden');
+  document.getElementById('subbarWeb').classList.remove('hidden');
+  const path = relPath || (tab === 'store' ? '/store' : '/community');
+  const fullUrl = state.webBase + path;
+  document.getElementById('urlText').textContent = fullUrl;
+  sendIpc('navigate_web', fullUrl);
+}
+
+function openProfileTab() {
+  if (state.authenticated && state.user) {
+    switchTab('profile', '/profiles/' + state.user.steamid64, 'prof');
+  } else {
+    sendIpc('hide_popup');
+    sendIpc('open_login');
+  }
+}
+
+function onAccountClick(btn) {
+  if (state.authenticated && state.user) {
+    openNativeMenu('account', btn || document.getElementById('accountBtn'), true);
+  } else {
+    sendIpc('hide_popup');
+    sendIpc('open_login');
+  }
+}
+
+function openInbox() {
+  if (state.authenticated && state.user) {
+    if ((state.unreadMessagesCount || 0) > 0 && state.latestUnreadSender) {
+      sendIpc('open_chat', state.latestUnreadSender);
+      return;
+    }
+    switchTab('profile', '/profiles/' + state.user.steamid64 + '/friends', 'fr');
+  } else {
+    sendIpc('hide_popup');
+    sendIpc('open_login');
+  }
+}
+
+function openAnnouncements() {
+  switchTab('community', '/community?cat=announcement', 'hub');
+}
+
+function filterGames() {
+  const q = (document.getElementById('gameSearch').value || '').trim().toLowerCase();
+  const show = !q || 'counter-strike: global offensive reborn csgo cs'.includes(q);
+  document.getElementById('gameRowCsgo').style.display = show ? 'flex' : 'none';
+}
+
+function esc(s) {
+  return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function safeAvatarUrl(raw) {
+  if (!raw || typeof raw !== 'string') return '/graphics/steam_avatar_default.jpg';
+  if (raw.startsWith('/') && !raw.startsWith('//') && !raw.includes('..') && !raw.includes('\\')) {
+    return state.webBase + raw;
+  }
+  if (raw.startsWith('https://')) {
+    return raw;
+  }
+  return '/graphics/steam_avatar_default.jpg';
+}
+
+function formatHours(sec) {
+  sec = sec || 0;
+  if (sec > 0 && sec < 3600) {
+    return tr('fmtMins')(Math.max(1, Math.round(sec / 60)));
+  }
+  return tr('fmtHrs')(sec / 3600);
+}
+
+function parseLastPlayedDate(raw) {
+  if (!raw || typeof raw !== 'string') return null;
+  const s = raw.trim();
+  let m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (m) return { y: +m[1], mo: +m[2] - 1, d: +m[3] };
+  m = s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
+  if (m) return { y: +m[3], mo: +m[2] - 1, d: +m[1] };
+  const ruM = ['янв','фев','мар','апр','ма','июн','июл','авг','сен','окт','ноя','дек'];
+  m = s.match(/^(\d{1,2})\s+([а-яА-ЯёЁ.]+)\s+(\d{4})$/);
+  if (m) {
+    const low = m[2].toLowerCase();
+    const idx = ruM.findIndex(p => low.startsWith(p));
+    if (idx >= 0) return { y: +m[3], mo: idx, d: +m[1] };
+  }
+  return null;
+}
+
+function formatLastPlayed(raw) {
+  const parsed = parseLastPlayedDate(raw);
+  if (!parsed) return raw || '-';
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const target = new Date(parsed.y, parsed.mo, parsed.d);
+  const diffDays = Math.round((today - target) / 86400000);
+  if (diffDays === 0) return tr('today');
+  if (diffDays === 1) return tr('yesterday');
+  const monName = tr('months')[parsed.mo] || '';
+  return tr('fmtDate')(parsed.d, monName, parsed.y, now.getFullYear());
+}
+
+function applyStaticStrings() {
+  document.getElementById('mb-view').textContent = tr('mbView');
+  document.getElementById('mb-friends').textContent = tr('mbFriends');
+  document.getElementById('mb-games').textContent = tr('mbGames');
+  document.getElementById('mb-help').textContent = tr('mbHelp');
+  document.getElementById('announceBtn').title = tr('announceTitle');
+  document.getElementById('inboxBtn').title = tr('inboxTitle');
+  document.getElementById('bpmBtn').title = tr('bpmTitle');
+  document.getElementById('minBtn').title = tr('minTitle');
+  document.getElementById('maxBtn').title = tr('maxTitle');
+  document.getElementById('closeBtn').title = tr('closeTitle');
+  document.getElementById('navBackBtn').title = tr('backTitle');
+  document.getElementById('navFwdBtn').title = tr('fwdTitle');
+  document.getElementById('reloadBtn').title = tr('reloadTitle');
+
+  document.getElementById('tab-store').textContent = tr('tabStore');
+  document.getElementById('tab-library').textContent = tr('tabLibrary');
+  document.getElementById('tab-community').textContent = tr('tabCommunity');
+  document.getElementById('gameSearch').placeholder = tr('searchPh');
+  document.getElementById('lblLibFilter').textContent = tr('libFilter');
+  document.getElementById('lblView').textContent = tr('viewLbl');
+  document.getElementById('btnViewDetail').title = tr('viewDetail');
+  document.getElementById('btnViewList').title = tr('viewList');
+  document.getElementById('btnViewGrid').title = tr('viewGrid');
+
+  document.getElementById('lblInstalled').textContent = state.gameInstalled ? tr('installed') : tr('notInstalledHdr');
+  document.getElementById('lblYouPlayed').textContent = tr('youPlayed');
+  document.getElementById('lblLastPlayed').textContent = tr('lastPlayed');
+  document.getElementById('lblCloudStat').textContent = tr('cloudStatLbl');
+  document.getElementById('btnVerifyFiles').textContent = tr('btnVerifyFiles');
+  document.getElementById('btnPauseDl').title = tr('pauseTitle');
+  document.getElementById('btnInstallPickDir').textContent = tr('btnInstallPickDir');
+  document.getElementById('btnCancelInstall').textContent = tr('btnCancelInstall');
+  document.getElementById('btnCheckUpdates').textContent = tr('btnCheckUpd');
+  document.getElementById('btnApplyUpdates').textContent = tr('btnApplyUpd');
+  document.getElementById('btnRestartUpdates').textContent = tr('btnRestartUpd');
+  document.getElementById('libUpdApplyBtn').textContent = tr('btnApplyUpd');
+  document.getElementById('libUpdRestartBtn').textContent = tr('btnRestartUpd');
+  document.getElementById('ccTitle').textContent = tr('ccTitle');
+  document.getElementById('ccDesc').textContent = tr('ccDesc');
+  document.getElementById('ccLocalHdr').textContent = tr('ccLocalHdr');
+  document.getElementById('ccCloudHdr').textContent = tr('ccCloudHdr');
+  document.getElementById('ccBtnUpload').textContent = tr('ccBtnUpload');
+  document.getElementById('ccBtnDownload').textContent = tr('ccBtnDownload');
+  document.getElementById('ccBtnCancel').textContent = tr('ccBtnCancel');
+  document.getElementById('instDlgTitle').textContent = tr('instDlgTitle');
+  document.getElementById('instDlgIntro').textContent = tr('instDlgIntro');
+  document.getElementById('instDlgReqLbl').textContent = tr('instDlgReqLbl');
+  document.getElementById('instDlgAvailLbl').textContent = tr('instDlgAvailLbl');
+  document.getElementById('instDlgLocLbl').textContent = tr('instDlgLocLbl');
+  document.getElementById('instDlgBrowse').textContent = tr('instDlgBrowse');
+  document.getElementById('instDlgConfirm').textContent = tr('instDlgConfirm');
+  document.getElementById('instDlgCancel').textContent = tr('instDlgCancel');
+  document.getElementById('lblDetailsFriends').textContent = tr('detailsFriends');
+  document.getElementById('lblDetailsAch').textContent = tr('detailsAch');
+  document.getElementById('btnAllAch').textContent = tr('viewAllAch');
+  document.getElementById('lblRecentNews').textContent = tr('recentNews');
+  document.getElementById('btnAllNews').textContent = tr('viewAllNews');
+  document.getElementById('lblLinks').textContent = tr('links');
+  document.getElementById('lnkHub').textContent = tr('lnkHub');
+  document.getElementById('lnkAchievements').textContent = tr('lnkAch');
+  document.getElementById('lnkStore').textContent = tr('lnkStore');
+  document.getElementById('lnkMarket').textContent = tr('lnkMarket');
+  document.getElementById('lnkWorkshop').textContent = tr('lnkWorkshop');
+  document.getElementById('lnkNews').textContent = tr('lnkNews');
+  document.getElementById('lnkDisc').textContent = tr('lnkDisc');
+  document.getElementById('lnkGuides').textContent = tr('lnkGuides');
+
+  document.getElementById('thGames').textContent = tr('thGames');
+  document.getElementById('thStatus').textContent = tr('thStatus');
+  document.getElementById('thPlayed').textContent = tr('thPlayed');
+  document.getElementById('thLastPlayed').textContent = tr('thLastPlayed');
+  document.getElementById('gridPlayBtn').textContent = tr('play');
+  document.getElementById('gridDetailsBtn').textContent = tr('detailsBtn');
+  document.getElementById('dlPlayBtn').textContent = tr('play');
+
+  const instActive = !!(state.installState && (state.installState.installing || (state.installState.progress && state.installState.progress.active)));
+  const wsActiveNow = !!(state.workshopProgress && state.workshopProgress.active);
+  document.getElementById('lblNetUsage').textContent = tr('netUsage');
+  document.getElementById('lblCur').textContent = tr('cur');
+  document.getElementById('lblPeak').textContent = tr('peak');
+  document.getElementById('lblTotal').textContent = tr('total');
+  document.getElementById('lblDisk').textContent = tr('disk');
+  if (!instActive && !wsActiveNow) {
+    document.getElementById('dlCurRate').textContent = tr('zeroRate');
+    document.getElementById('dlPeakRate').textContent = tr('zeroRate');
+    document.getElementById('dlTotal').textContent = tr('zeroBytes');
+  }
+  document.getElementById('btnCancelVerify').textContent = tr('cancelBtn');
+
+  document.getElementById('btnAddGame').textContent = tr('addGame');
+  document.getElementById('footerDlTitle').textContent = tr('downloads');
+  document.getElementById('friendsBtn').textContent = tr('friendsFooter');
+
+  const ctxPlayEl = document.getElementById('ctxPlay');
+  ctxPlayEl.textContent = '';
+  const ctxPlayBold = document.createElement('b');
+  ctxPlayBold.textContent = state.gameInstalled ? tr('ctxPlay') : tr('installBtn');
+  ctxPlayEl.appendChild(ctxPlayBold);
+  document.getElementById('ctxHub').textContent = tr('ctxHub');
+  document.getElementById('ctxAch').textContent = tr('ctxAch');
+  document.getElementById('ctxStore').textContent = tr('ctxStore');
+  document.getElementById('ctxVerify').textContent = tr('ctxVerify');
+  document.getElementById('ctxFolder').textContent = tr('ctxFolder');
+  document.getElementById('ctxProps').textContent = tr('ctxProps');
+
+  if (!state.verifyActive && !state.lastVerifyReport && !wsActiveNow && !instActive) {
+    document.getElementById('dlSectionHdr').textContent = tr('dlCompleted');
+    document.getElementById('dlDisk').textContent = tr('idle');
+    document.getElementById('dlVerifySummary').textContent = state.gameInstalled ? tr('dlReady') : tr('listNotInstalled');
+    document.getElementById('footerDlSub').textContent = tr('dlItems0');
+  }
+}
+
+function renderState() {
+  applyStaticStrings();
+
+  const accBtn = document.getElementById('accountBtn');
+  const hdrName = document.getElementById('hdrName');
+  const hdrBal = document.getElementById('hdrBal');
+  const hdrAvatar = document.getElementById('hdrAvatar');
+  const profTab = document.getElementById('tab-profile');
+
+  accBtn.classList.remove('online', 'ingame', 'offline', 'signed_out');
+  if (state.authenticated && state.user) {
+    const u = state.user;
+    const pm = state.presenceMode || u.presence_mode || 'online';
+    const os = (u.online_status || '').toLowerCase();
+    const accCls = (pm === 'invisible' || pm === 'offline')
+      ? 'offline'
+      : ((os === 'ingame' || (state.gameRunning && pm === 'online')) ? 'ingame' : 'online');
+    accBtn.classList.add(accCls);
+    hdrName.textContent = u.persona_name || u.username;
+    hdrBal.style.display = 'inline';
+    hdrBal.textContent = u.balance_formatted || u.balance_display || '0 ₽';
+    if (u.avatar_url) {
+      hdrAvatar.src = safeAvatarUrl(u.avatar_url);
+    }
+    profTab.textContent = (u.persona_name || u.username || tr('tabProfile')).toUpperCase();
+  } else {
+    accBtn.classList.add('offline', 'signed_out');
+    hdrName.textContent = tr('signIn');
+    hdrBal.style.display = 'none';
+    hdrAvatar.src = '/graphics/steam_avatar_default.jpg';
+    profTab.textContent = tr('tabProfile');
+  }
+
+  const reqCnt = (state.incomingFriendRequests || 0) + (state.unreadMessagesCount || 0);
+  const inboxBtn = document.getElementById('inboxBtn');
+  const inboxCnt = document.getElementById('inboxCnt');
+  inboxBtn.classList.toggle('active', reqCnt > 0);
+  inboxBtn.classList.toggle('empty', reqCnt === 0);
+  inboxCnt.textContent = reqCnt > 0 ? String(reqCnt) : '';
+
+  const ws = state.workshopProgress;
+  const wsActive = !!(ws && ws.active);
+  const wsPct = (wsActive && ws.bytes_total > 0)
+    ? Math.min(99, Math.round((ws.bytes_done / ws.bytes_total) * 100))
+    : 0;
+
+  const instPr = state.installState && state.installState.progress ? state.installState.progress : null;
+  const instActive = !!(state.installState && (state.installState.installing || (instPr && instPr.active)));
+  const instPct = (instActive && instPr)
+    ? (instPr.bytes_total > 0
+        ? Math.min(99, Math.round((instPr.bytes_done / instPr.bytes_total) * 100))
+        : (instPr.files_total > 0 ? Math.min(99, Math.round((instPr.files_done / instPr.files_total) * 100)) : 0))
+    : 0;
+
+  const playBtn = document.getElementById('playBtn');
+  const gridPlayBtn = document.getElementById('gridPlayBtn');
+  const dlPlayBtn = document.getElementById('dlPlayBtn');
+  const gameRow = document.getElementById('gameRowCsgo');
+  const sideState = document.getElementById('sidebarState');
+  const listStatus = document.getElementById('listStatus');
+
+  const isRunning = !!state.gameRunning && !wsActive && !instActive;
+  const isUpdBtn = wsActive || instActive;
+  const isInstBtn = !state.gameInstalled && !isUpdBtn && !isRunning;
+  [playBtn, gridPlayBtn, dlPlayBtn].forEach(b => {
+    if (!b) return;
+    b.classList.toggle('updating', isUpdBtn);
+    b.classList.toggle('install', isInstBtn);
+  });
+  if (gameRow) {
+    gameRow.classList.toggle('running', isRunning);
+    gameRow.classList.toggle('updating', isUpdBtn);
+  }
+  if (sideState) sideState.classList.toggle('updating', isUpdBtn);
+
+  let primaryBtnText = tr('play');
+  if (instActive) {
+    primaryBtnText = tr('instPlayBtn')(instPct);
+    sideState.textContent = tr('instSide')(instPct);
+    listStatus.textContent = tr('instList')(instPct);
+    listStatus.style.color = '#76caeb';
+  } else if (!state.gameInstalled) {
+    primaryBtnText = tr('installBtn');
+    sideState.textContent = tr('sidebarNotInstalled');
+    listStatus.textContent = tr('listNotInstalled');
+    listStatus.style.color = '#76caeb';
+  } else if (wsActive) {
+    primaryBtnText = tr('wsPlayBtn')(wsPct);
+    sideState.textContent = tr('wsUpdating')(wsPct);
+    listStatus.textContent = tr('wsUpdatingList')(wsPct);
+    listStatus.style.color = '#76caeb';
+  } else if (state.cloudSyncing) {
+    primaryBtnText = tr('playSyncing');
+    sideState.textContent = '- ' + tr('cloudSyncing');
+    listStatus.textContent = tr('cloudSyncing');
+    listStatus.style.color = '#76caeb';
+  } else if (state.gameRunning) {
+    primaryBtnText = tr('play');
+    sideState.textContent = tr('sidebarRunning');
+    listStatus.textContent = tr('listRunning');
+    listStatus.style.color = '';
+  } else {
+    primaryBtnText = tr('play');
+    sideState.textContent = '';
+    listStatus.textContent = tr('listReady');
+    listStatus.style.color = '';
+  }
+  playBtn.textContent = primaryBtnText;
+  if (gridPlayBtn) gridPlayBtn.textContent = primaryBtnText;
+  if (dlPlayBtn) dlPlayBtn.textContent = primaryBtnText;
+
+  const statCloud = document.getElementById('statCloud');
+  if (statCloud) {
+    const cs = state.cloudState;
+    const cres = cs && cs.result ? cs.result : null;
+    if (!state.cloudSyncEnabled) {
+      statCloud.textContent = tr('cloudDisabled');
+      statCloud.style.color = '#8f98a0';
+    } else if (state.cloudSyncing || (cs && cs.syncing)) {
+      statCloud.textContent = tr('cloudSyncing');
+      statCloud.style.color = '#76caeb';
+    } else if (!state.authenticated) {
+      statCloud.textContent = tr('cloudSignIn');
+      statCloud.style.color = '#8f98a0';
+    } else if (cres && cres.status === 'conflict') {
+      statCloud.textContent = tr('cloudConflict');
+      statCloud.style.color = '#cbbf57';
+    } else if (cres && cres.status === 'offline') {
+      statCloud.textContent = tr('cloudOffline');
+      statCloud.style.color = '#cbbf57';
+    } else {
+      statCloud.textContent = tr('cloudSynced');
+      statCloud.style.color = '#90ba3c';
+    }
+  }
+
+  let totalSec = 0;
+  if (state.authenticated && state.user) {
+    if (typeof state.user.playtime_seconds === 'number' && Number.isFinite(state.user.playtime_seconds)) {
+      totalSec = Math.max(0, Math.round(state.user.playtime_seconds));
+    } else if (typeof state.user.playtime_hours === 'number' && Number.isFinite(state.user.playtime_hours)) {
+      totalSec = Math.max(0, Math.round(state.user.playtime_hours * 3600));
+    }
+  }
+  const playedStr = formatHours(totalSec);
+  const lastStr = formatLastPlayed(state.lastPlayed);
+  document.getElementById('statPlayed').textContent = playedStr;
+  document.getElementById('statLastPlayed').textContent = lastStr;
+  document.getElementById('listPlayed').textContent = playedStr;
+  document.getElementById('listLastPlayed').textContent = lastStr;
+
+  const df = document.getElementById('detailsFriends');
+  df.textContent = '';
+  const friends = state.friends || [];
+  if (!state.authenticated) {
+    const sp = document.createElement('span');
+    sp.className = 'details_muted';
+    sp.textContent = tr('friendsSignIn');
+    df.appendChild(sp);
+  } else if (friends.length === 0) {
+    const sp = document.createElement('span');
+    sp.className = 'details_muted';
+    sp.textContent = tr('friendsEmpty');
+    df.appendChild(sp);
+  } else {
+    friends.slice(0, 12).forEach(f => {
+      if (!f || typeof f !== 'object') return;
+      const sid = String(f.steamid64 || '');
+      const av = safeAvatarUrl(f.avatar_url);
+      const st = (f.online_status || '').toLowerCase();
+      const bd = (f.in_game || st === 'ingame' || st === 'in-game')
+        ? '/graphics/avatarBorderInGame.png'
+        : ((f.online || st === 'online' || st === 'away') ? '/graphics/avatarBorderOnline.png' : '/graphics/avatarBorderOffline.png');
+      const box = document.createElement('div');
+      box.className = 'friend_avatar_box';
+      box.title = String(f.persona_name || '');
+      box.dataset.sid = sid;
+      box.addEventListener('click', () => {
+        if (/^\d{17}$/.test(box.dataset.sid || '')) {
+          sendIpc('open_chat', box.dataset.sid);
+        }
+      });
+      const avImg = document.createElement('img');
+      avImg.className = 'av';
+      avImg.src = av;
+      avImg.alt = '';
+      const bdImg = document.createElement('img');
+      bdImg.className = 'bd';
+      bdImg.src = bd;
+      bdImg.alt = '';
+      box.appendChild(avImg);
+      box.appendChild(bdImg);
+      df.appendChild(box);
+    });
+  }
+
+  renderDetailsAchievements();
+
+  const nf = document.getElementById('newsFeed');
+  nf.textContent = '';
+  const news = state.news || [];
+  if (news.length === 0) {
+    const emptyEl = document.createElement('div');
+    emptyEl.className = 'details_muted';
+    emptyEl.textContent = tr('newsEmpty');
+    nf.appendChild(emptyEl);
+  } else {
+    news.slice(0, 4).forEach(n => {
+      if (!n || typeof n !== 'object') return;
+      const rawId = String(n.id ?? '');
+      const validPostId = /^\d+$/.test(rawId) ? rawId : '';
+      const openPost = () => {
+        if (validPostId) {
+          switchTab('community', '/community/post/' + encodeURIComponent(validPostId), 'hub');
+        }
+      };
+
+      const item = document.createElement('div');
+      item.className = 'news_item';
+
+      const titleEl = document.createElement('div');
+      titleEl.className = 'news_title';
+      titleEl.textContent = String(n.title || '');
+      titleEl.addEventListener('click', openPost);
+
+      const metaEl = document.createElement('div');
+      metaEl.className = 'news_meta';
+      metaEl.textContent = [String(n.created_at || '').trim(), String(n.author || '').trim()].filter(Boolean).join(' - ');
+
+      const moreBtn = document.createElement('button');
+      moreBtn.className = 'news_more';
+      moreBtn.type = 'button';
+      moreBtn.textContent = tr('readMore');
+      moreBtn.addEventListener('click', openPost);
+
+      item.appendChild(titleEl);
+      item.appendChild(metaEl);
+      item.appendChild(moreBtn);
+      nf.appendChild(item);
+    });
+  }
+}
+
+window.__applyState = function(patch) {
+  Object.assign(state, patch || {});
+  renderState();
+};
+
+window.__onWebUrlChanged = function(url) {
+  if (url) document.getElementById('urlText').textContent = url;
+};
+
+window.__switchTabFromHost = function(tab, relPath, subKey) {
+  switchTab(tab, relPath, subKey);
+};
+
+window.__setMaximized = function(isMax) {
+  document.getElementById('maxBtn').classList.toggle('restored', !!isMax);
+};
+
+function setFooterProgress(active, pct) {
+  const prog = document.getElementById('footerDlProg');
+  const bar = document.getElementById('footerDlBar');
+  if (prog) prog.classList.toggle('active', !!active);
+  if (bar) bar.style.width = active ? Math.max(0, Math.min(100, pct || 0)) + '%' : '0%';
+}
+
+window.__onVerifyStarted = function() {
+  state.verifyActive = true;
+  state.lastVerifyReport = null;
+  const btn = document.getElementById('btnVerifyFiles');
+  const cancelBtn = document.getElementById('btnCancelVerify');
+  if (btn) btn.disabled = true;
+  if (cancelBtn) cancelBtn.classList.remove('hidden');
+  document.getElementById('dlSectionHdr').textContent = tr('dlValidating');
+  document.getElementById('dlVerifySummary').textContent = tr('verifying')(0);
+  document.getElementById('dlDisk').textContent = tr('mbps')(0);
+  document.getElementById('dlInlineProgWrap').style.display = 'block';
+  document.getElementById('dlInlineProgBar').style.width = '1%';
+  setFooterProgress(true, 1);
+  document.getElementById('footerDlSub').textContent = tr('verifying')(0);
+  document.getElementById('verifyList').innerHTML = '';
+};
+
+window.__applyVerifyProgress = function(p) {
+  if (!p) return;
+  const pct = p.bytes_total > 0
+    ? Math.min(99, Math.round((p.bytes_done / p.bytes_total) * 100))
+    : (p.total_files > 0 ? Math.min(99, Math.round((p.done_files / p.total_files) * 100)) : 0);
+  setFooterProgress(true, pct);
+  document.getElementById('dlInlineProgBar').style.width = pct + '%';
+  document.getElementById('footerDlSub').textContent = tr('verifying')(pct);
+  document.getElementById('dlDisk').textContent = tr('mbps')(Math.round(p.speed_mbps || 0));
+  document.getElementById('dlVerifySummary').textContent = tr('verifying')(pct);
+};
+
+window.__applyVerifyReport = function(rep) {
+  if (!rep) return;
+  state.verifyActive = false;
+  state.lastVerifyReport = rep;
+  const btn = document.getElementById('btnVerifyFiles');
+  const cancelBtn = document.getElementById('btnCancelVerify');
+  if (btn) btn.disabled = false;
+  if (cancelBtn) cancelBtn.classList.add('hidden');
+  document.getElementById('dlInlineProgWrap').style.display = 'none';
+  document.getElementById('dlSectionHdr').textContent = tr('dlCompleted');
+  document.getElementById('dlDisk').textContent = tr('idle');
+  setFooterProgress(false, 0);
+
+  if (rep.cancelled) {
+    document.getElementById('dlVerifySummary').textContent = tr('verifyCancelled');
+    document.getElementById('footerDlSub').textContent = tr('dlItems0');
+    return;
+  }
+
+  const list = document.getElementById('verifyList');
+  if (rep.failed === 0) {
+    document.getElementById('footerDlSub').textContent = tr('verifyDoneSub');
+    document.getElementById('dlVerifySummary').textContent = tr('verifyOk');
+    list.innerHTML = '';
+    return;
+  }
+
+  document.getElementById('footerDlSub').textContent = tr('verifyFailSub')(rep.failed);
+  document.getElementById('dlVerifySummary').textContent = tr('verifyFail')(rep.failed);
+
+  const issues = rep.issues || [];
+  list.textContent = '';
+  const frag = document.createDocumentFragment();
+  issues.forEach(f => {
+    const row = document.createElement('div');
+    row.className = 'verify_row fail';
+    const s1 = document.createElement('span');
+    s1.textContent = String(f.rel_path || '');
+    const s2 = document.createElement('span');
+    s2.textContent = friendlyVerifyNote(f.note);
+    row.appendChild(s1);
+    row.appendChild(s2);
+    frag.appendChild(row);
+  });
+  if (rep.truncated_issues > 0) {
+    const row = document.createElement('div');
+    row.className = 'verify_row fail';
+    const s1 = document.createElement('span');
+    s1.textContent = '... +' + String(rep.truncated_issues);
+    const s2 = document.createElement('span');
+    row.appendChild(s1);
+    row.appendChild(s2);
+    frag.appendChild(row);
+  }
+  list.appendChild(frag);
+};
+
+window.__applyWorkshopProgress = function(p) {
+  if (!p) return;
+  state.workshopProgress = p;
+  renderState();
+  if (state.verifyActive) return;
+
+  const curRate = document.getElementById('dlCurRate');
+  const peakRate = document.getElementById('dlPeakRate');
+  const totalEl = document.getElementById('dlTotal');
+  const diskEl = document.getElementById('dlDisk');
+  const hdrEl = document.getElementById('dlSectionHdr');
+  const sumEl = document.getElementById('dlVerifySummary');
+  const wrapEl = document.getElementById('dlInlineProgWrap');
+  const barEl = document.getElementById('dlInlineProgBar');
+  const footBar = document.getElementById('footerDlBar');
+  const footSub = document.getElementById('footerDlSub');
+  const listEl = document.getElementById('verifyList');
+
+  if (p.active) {
+    const pct = p.bytes_total > 0 ? Math.min(99, Math.round((p.bytes_done / p.bytes_total) * 100)) : 0;
+    const rateStr = fmtRate(p.speed_bps);
+    if (curRate) curRate.textContent = rateStr;
+    if (peakRate) peakRate.textContent = fmtRate(p.peak_bps);
+    if (totalEl) totalEl.textContent = fmtBytes(p.session_bytes_total);
+    if (diskEl) diskEl.textContent = rateStr;
+    if (hdrEl) hdrEl.textContent = tr('wsDlHdr');
+    if (sumEl) sumEl.textContent = tr('wsDlSummary')(p.map_title || p.map_slug || 'Workshop', pct, fmtBytes(p.bytes_done), fmtBytes(p.bytes_total));
+    if (wrapEl) wrapEl.style.display = 'block';
+    if (barEl) barEl.style.width = Math.max(2, pct) + '%';
+    setFooterProgress(true, Math.max(2, pct));
+    if (footSub) footSub.textContent = tr('wsFooterSub')(p.map_title || p.map_slug || 'Workshop', pct, rateStr);
+  } else {
+    if (curRate) curRate.textContent = tr('zeroRate');
+    if (peakRate && p.peak_bps > 0) peakRate.textContent = fmtRate(p.peak_bps);
+    if (totalEl && p.session_bytes_total > 0) totalEl.textContent = fmtBytes(p.session_bytes_total);
+    if (diskEl) diskEl.textContent = tr('idle');
+    if (hdrEl) hdrEl.textContent = tr('dlCompleted');
+    if (wrapEl) wrapEl.style.display = 'none';
+    setFooterProgress(false, 0);
+    const doneList = Array.isArray(p.recent_completed) ? p.recent_completed : [];
+    if (doneList.length > 0) {
+      if (footSub) footSub.textContent = tr('wsDoneFooter')(p.installed_count || doneList.length);
+      if (sumEl) sumEl.textContent = tr('wsDoneSummary')(p.installed_count || doneList.length);
+      if (listEl) {
+        listEl.textContent = '';
+        const frag = document.createDocumentFragment();
+        doneList.forEach(t => {
+          const row = document.createElement('div');
+          row.className = 'verify_row ok';
+          const s1 = document.createElement('span');
+          s1.textContent = String(t || '');
+          const s2 = document.createElement('span');
+          s2.textContent = tr('wsCompletedTag');
+          row.appendChild(s1);
+          row.appendChild(s2);
+          frag.appendChild(row);
+        });
+        listEl.appendChild(frag);
+      }
+    } else if (p.installed_count > 0) {
+      if (footSub) footSub.textContent = tr('wsDoneFooter')(p.installed_count);
+      if (sumEl) sumEl.textContent = tr('wsDoneSummary')(p.installed_count);
+    } else {
+      if (footSub) footSub.textContent = tr('dlItems0');
+      if (sumEl) sumEl.textContent = tr('dlReady');
+      if (listEl) listEl.innerHTML = '';
+    }
+  }
+};
+
+window.__applyCloudState = function(st) {
+  if (!st) return;
+  state.cloudState = st;
+  state.cloudSyncEnabled = st.enabled !== false;
+  state.cloudSyncing = !!st.syncing;
+  renderState();
+};
+
+function openMyAchievements() {
+  const sid = (state.authenticated && state.user && state.user.steamid64) ? String(state.user.steamid64) : '';
+  const path = /^\d{17}$/.test(sid) ? ('/profiles/' + sid + '/stats/CSGO/achievements') : '/stats/CSGO/achievements';
+  switchTab('community', path, 'hub');
+}
+
+function renderDetailsAchievements() {
+  const recentBox = document.getElementById('detailsAchRecent');
+  const recentIcon = document.getElementById('detailsAchRecentIcon');
+  const recentLbl = document.getElementById('detailsAchRecentLbl');
+  const recentName = document.getElementById('detailsAchRecentName');
+  const recentSub = document.getElementById('detailsAchRecentSub');
+  const txtEl = document.getElementById('detailsAchTxt');
+  const barBg = document.getElementById('detailsAchBarBg');
+  const barFill = document.getElementById('detailsAchBarFill');
+  const lockedLbl = document.getElementById('detailsAchLockedLbl');
+  const rowEl = document.getElementById('detailsAchRow');
+  if (!txtEl || !rowEl) return;
+  rowEl.textContent = '';
+
+  if (!state.authenticated) {
+    if (recentBox) recentBox.classList.add('hidden');
+    if (barBg) barBg.classList.add('hidden');
+    if (lockedLbl) lockedLbl.classList.add('hidden');
+    txtEl.classList.remove('hidden');
+    txtEl.textContent = tr('achSignIn');
+    return;
+  }
+
+  const data = state.achievements;
+  if (!data || typeof data !== 'object') {
+    if (recentBox) recentBox.classList.add('hidden');
+    if (barBg) barBg.classList.add('hidden');
+    if (lockedLbl) lockedLbl.classList.add('hidden');
+    txtEl.classList.remove('hidden');
+    txtEl.textContent = tr('achLoading');
+    return;
+  }
+
+  const ru = state.lang === 'ru';
+  const total = Math.max(1, Number(data.total || 167));
+  const unlocked = Math.max(0, Number(data.unlocked_count || 0));
+  const pct = Math.min(100, Math.max(0, Number(data.pct ?? Math.floor((unlocked * 100) / total))));
+  const progText = tr('achProgress')(unlocked, total, pct);
+
+  const recent = Array.isArray(data.recent) ? data.recent : [];
+  const allList = Array.isArray(data.achievements) ? data.achievements : [];
+
+  if (unlocked > 0 && recent.length > 0 && recentBox && recentIcon && recentLbl && recentName && recentSub) {
+    const top = recent[0];
+    const tName = (ru && top.name_ru) ? top.name_ru : (top.name_en || top.api_name || '');
+    const tDesc = (ru && top.desc_ru) ? top.desc_ru : (top.desc_en || '');
+    let tTip = tName + (tDesc ? ('\n' + tDesc) : '');
+    if (top.unlocked_at) {
+      const d = new Date(Number(top.unlocked_at) * 1000);
+      tTip += '\n' + tr('achUnlockedOn')(d.toLocaleDateString(ru ? 'ru-RU' : 'en-US'));
+    }
+    recentBox.classList.remove('hidden');
+    recentLbl.textContent = tr('achMostRecent');
+    recentName.textContent = tName;
+    recentSub.textContent = progText;
+    recentIcon.textContent = '';
+    recentIcon.title = tTip;
+    const rImg = document.createElement('img');
+    rImg.src = safeAvatarUrl(top.icon_url);
+    rImg.alt = tName;
+    recentIcon.appendChild(rImg);
+    txtEl.classList.add('hidden');
+  } else {
+    if (recentBox) recentBox.classList.add('hidden');
+    txtEl.classList.remove('hidden');
+    txtEl.textContent = progText;
+  }
+
+  if (barBg && barFill) {
+    barBg.classList.remove('hidden');
+    barFill.style.width = pct + '%';
+  }
+
+  const lockedItems = allList.filter(a => a && typeof a === 'object' && !a.achieved);
+  if (lockedItems.length === 0 && unlocked >= total) {
+    if (lockedLbl) {
+      lockedLbl.classList.remove('hidden');
+      lockedLbl.textContent = tr('achAllUnlocked');
+    }
+    return;
+  }
+
+  if (lockedLbl) {
+    lockedLbl.classList.remove('hidden');
+    lockedLbl.textContent = tr('achLockedHdr');
+  }
+
+  const maxLockedTiles = 8;
+  const shown = lockedItems.slice(0, maxLockedTiles);
+  shown.forEach(a => {
+    const title = (ru && a.name_ru) ? a.name_ru : (a.name_en || a.api_name || '');
+    const desc = (ru && a.desc_ru) ? a.desc_ru : (a.desc_en || '');
+    const tip = title + (desc ? ('\n' + desc) : '') + '\n(' + tr('achLocked') + ')';
+    const tile = document.createElement('button');
+    tile.type = 'button';
+    tile.className = 'details_ach_tile locked';
+    tile.title = tip;
+    tile.addEventListener('click', openMyAchievements);
+    const img = document.createElement('img');
+    img.src = safeAvatarUrl(a.icon_url);
+    img.alt = title;
+    tile.appendChild(img);
+    rowEl.appendChild(tile);
+  });
+
+  if (lockedItems.length > maxLockedTiles) {
+    const more = document.createElement('button');
+    more.type = 'button';
+    more.className = 'details_ach_more';
+    more.textContent = '+' + (lockedItems.length - maxLockedTiles);
+    more.title = tr('viewAllAch');
+    more.addEventListener('click', openMyAchievements);
+    rowEl.appendChild(more);
+  }
+}
+
+window.__applyAchievements = function(data) {
+  state.achievements = (data && typeof data === 'object' && data.ok) ? data : null;
+  renderDetailsAchievements();
+};
+
+window.__showCloudConflict = function(res) {
+  const modal = document.getElementById('cloudConflictModal');
+  if (!modal || !res || !Array.isArray(res.conflicts) || res.conflicts.length === 0) return;
+  const fmtT = ts => ts ? new Date(ts * 1000).toLocaleString(state.lang === 'ru' ? 'ru-RU' : 'en-US') : '-';
+  let maxLocal = 0, maxRemote = 0;
+  const localBox = document.getElementById('ccLocalFiles');
+  const cloudBox = document.getElementById('ccCloudFiles');
+  localBox.textContent = '';
+  cloudBox.textContent = '';
+  const appendFileRow = (parent, relPath, szBytes) => {
+    const row = document.createElement('div');
+    row.textContent = String(relPath || '') + ' ';
+    const sp = document.createElement('span');
+    sp.style.color = '#8f98a0';
+    sp.textContent = '(' + fmtBytes(szBytes) + ')';
+    row.appendChild(sp);
+    parent.appendChild(row);
+  };
+  res.conflicts.forEach(c => {
+    if ((c.local_mtime || 0) > maxLocal) maxLocal = c.local_mtime;
+    if ((c.remote_mtime || 0) > maxRemote) maxRemote = c.remote_mtime;
+    appendFileRow(localBox, c.rel_path, c.local_size);
+    appendFileRow(cloudBox, c.rel_path, c.remote_size);
+  });
+  document.getElementById('ccLocalTime').textContent = fmtT(maxLocal);
+  document.getElementById('ccCloudTime').textContent = fmtT(maxRemote);
+  modal.classList.add('open');
+};
+
+window.__applyUpdateState = function(st) {
+  if (!st) return;
+  state.updateState = st;
+  const banner = document.getElementById('libUpdBanner');
+  const bTxt = document.getElementById('libUpdText');
+  const bApply = document.getElementById('libUpdApplyBtn');
+  const bRestart = document.getElementById('libUpdRestartBtn');
+  const dlCheck = document.getElementById('btnCheckUpdates');
+  const dlApply = document.getElementById('btnApplyUpdates');
+  const dlRestart = document.getElementById('btnRestartUpdates');
+  const hdrEl = document.getElementById('dlSectionHdr');
+  const sumEl = document.getElementById('dlVerifySummary');
+  const wrapEl = document.getElementById('dlInlineProgWrap');
+  const barEl = document.getElementById('dlInlineProgBar');
+  const footBar = document.getElementById('footerDlBar');
+  const footSub = document.getElementById('footerDlSub');
+  const curRate = document.getElementById('dlCurRate');
+
+  if (dlCheck) dlCheck.disabled = !!(st.checking || st.applying);
+  if (dlApply) dlApply.classList.add('hidden');
+  if (dlRestart) dlRestart.classList.add('hidden');
+  if (bApply) bApply.classList.add('hidden');
+  if (bRestart) bRestart.classList.add('hidden');
+  if (banner) banner.classList.remove('show');
+
+  const pr = st.progress || null;
+  const chk = st.check || null;
+
+  if (pr && pr.active) {
+    const pct = pr.bytes_total > 0 ? Math.min(99, Math.round((pr.bytes_done / pr.bytes_total) * 100)) : 5;
+    if (hdrEl) hdrEl.textContent = tr('updDlHdr');
+    if (sumEl) sumEl.textContent = tr('updDlSummary')(pr.current_file || '', pct, fmtBytes(pr.bytes_done), fmtBytes(pr.bytes_total));
+    if (wrapEl) wrapEl.style.display = 'block';
+    if (barEl) barEl.style.width = Math.max(3, pct) + '%';
+    setFooterProgress(true, Math.max(3, pct));
+    if (footSub) footSub.textContent = tr('updDlSummary')(pr.current_file || '', pct, fmtBytes(pr.bytes_done), fmtBytes(pr.bytes_total));
+    if (curRate) curRate.textContent = fmtRate(pr.speed_bps || 0);
+    return;
+  }
+  if (pr && pr.stage === 'done' && pr.restart_required) {
+    if (banner) banner.classList.add('show');
+    if (bTxt) bTxt.textContent = tr('updRestartBanner');
+    if (bRestart) bRestart.classList.remove('hidden');
+    if (dlRestart) dlRestart.classList.remove('hidden');
+    if (hdrEl) hdrEl.textContent = tr('dlCompleted');
+    if (curRate) curRate.textContent = tr('zeroRate');
+    if (sumEl) sumEl.textContent = tr('updRestartBanner');
+    if (wrapEl) wrapEl.style.display = 'none';
+    setFooterProgress(false, 0);
+    if (footSub) footSub.textContent = tr('updRestartBanner');
+    return;
+  }
+  if (pr && pr.stage === 'done' && !pr.restart_required) {
+    if (hdrEl) hdrEl.textContent = tr('dlCompleted');
+    if (curRate) curRate.textContent = tr('zeroRate');
+    if (wrapEl) wrapEl.style.display = 'none';
+    setFooterProgress(false, 0);
+    if (footSub) footSub.textContent = tr('dlItems0');
+    if (sumEl && !state.verifyActive) sumEl.textContent = tr('updUpToDateSummary');
+    return;
+  }
+  if (pr && pr.stage === 'error') {
+    if (hdrEl) hdrEl.textContent = tr('dlCompleted');
+    if (curRate) curRate.textContent = tr('zeroRate');
+    if (wrapEl) wrapEl.style.display = 'none';
+    setFooterProgress(false, 0);
+    if (sumEl && !state.verifyActive) sumEl.textContent = friendlyError(pr.error);
+    return;
+  }
+  if (chk && chk.ok && chk.has_any_update) {
+    const ver = chk.has_launcher_update ? ('v' + chk.remote_launcher_version) : chk.remote_game_version;
+    const msg = tr('updAvailBanner')(ver, fmtBytes(chk.total_download_bytes || 0));
+    if (banner) banner.classList.add('show');
+    if (bTxt) bTxt.textContent = msg;
+    if (bApply) bApply.classList.remove('hidden');
+    if (dlApply) dlApply.classList.remove('hidden');
+    if (sumEl && !state.verifyActive) sumEl.textContent = msg;
+  } else if (chk && !chk.ok) {
+    if (sumEl && !state.verifyActive) sumEl.textContent = friendlyError(chk.error);
+  } else if (chk && chk.ok && !chk.has_any_update && !state.verifyActive && !(state.workshopProgress && state.workshopProgress.active) && !(state.installState && state.installState.installing)) {
+    if (sumEl) sumEl.textContent = tr('updUpToDateSummary');
+  }
+};
+
+window.__applyInstallState = function(st) {
+  if (!st) return;
+  state.installState = st;
+  if (typeof st.game_installed === 'boolean') {
+    state.gameInstalled = st.game_installed;
+  }
+  renderState();
+
+  const btnPick = document.getElementById('btnInstallPickDir');
+  const btnCancel = document.getElementById('btnCancelInstall');
+  const btnPause = document.getElementById('btnPauseDl');
+  const btnVerify = document.getElementById('btnVerifyFiles');
+  const curRate = document.getElementById('dlCurRate');
+  const peakRate = document.getElementById('dlPeakRate');
+  const totalEl = document.getElementById('dlTotal');
+  const diskEl = document.getElementById('dlDisk');
+  const hdrEl = document.getElementById('dlSectionHdr');
+  const sumEl = document.getElementById('dlVerifySummary');
+  const wrapEl = document.getElementById('dlInlineProgWrap');
+  const barEl = document.getElementById('dlInlineProgBar');
+  const footBar = document.getElementById('footerDlBar');
+  const footSub = document.getElementById('footerDlSub');
+
+  const pr = st.progress || null;
+  const active = !!(st.installing || (pr && pr.active));
+
+  if (btnPick) btnPick.disabled = active;
+  if (btnVerify) btnVerify.disabled = active || state.verifyActive;
+  if (btnCancel) btnCancel.classList.toggle('hidden', !active);
+  if (btnPause) btnPause.classList.toggle('hidden', !active);
+
+  if (!pr) return;
+
+  if (active) {
+    if (hdrEl) hdrEl.textContent = (pr.stage === 'scanning' || pr.stage === 'fetching_manifest') ? tr('instScanHdr') : tr('instDlHdr');
+    if (wrapEl) wrapEl.style.display = 'block';
+    if (pr.stage === 'fetching_manifest') {
+      if (sumEl) sumEl.textContent = tr('instFetching');
+      if (barEl) barEl.style.width = '2%';
+      setFooterProgress(true, 2);
+      if (footSub) footSub.textContent = tr('instFetching');
+    } else if (pr.stage === 'scanning') {
+      const pct = pr.bytes_total > 0
+        ? Math.min(99, Math.round((pr.bytes_done / pr.bytes_total) * 100))
+        : (pr.files_total > 0 ? Math.min(99, Math.round((pr.files_done / pr.files_total) * 100)) : 2);
+      const msg = tr('instScanning')(pr.files_done || 0, pr.files_total || 0);
+      if (diskEl && pr.speed_bps > 0) diskEl.textContent = fmtRate(pr.speed_bps);
+      if (sumEl) sumEl.textContent = msg;
+      if (barEl) barEl.style.width = Math.max(2, pct) + '%';
+      setFooterProgress(true, Math.max(2, pct));
+      if (footSub) footSub.textContent = msg;
+    } else {
+      const pct = pr.bytes_total > 0
+        ? Math.min(99, Math.round((pr.bytes_done / pr.bytes_total) * 100))
+        : (pr.files_total > 0 ? Math.min(99, Math.round((pr.files_done / pr.files_total) * 100)) : 2);
+      const rateStr = fmtRate(pr.speed_bps || 0);
+      const doneStr = fmtBytes(pr.bytes_done || 0);
+      const totStr = fmtBytes(pr.bytes_total || 0);
+      const remBytes = Math.max(0, (pr.bytes_total || 0) - (pr.bytes_done || 0));
+      const etaStr = fmtEta(remBytes, pr.speed_bps || 0);
+      if (curRate) curRate.textContent = rateStr;
+      if (peakRate) peakRate.textContent = fmtRate(pr.peak_bps || 0);
+      if (totalEl) totalEl.textContent = doneStr;
+      if (diskEl) diskEl.textContent = rateStr;
+      if (sumEl) sumEl.textContent = tr('instDownloading')(pct, pr.files_done || 0, pr.files_total || 0, doneStr, totStr, etaStr, pr.current_file || '');
+      if (barEl) barEl.style.width = Math.max(2, pct) + '%';
+      setFooterProgress(true, Math.max(2, pct));
+      if (footSub) footSub.textContent = tr('instFooterSub')(pct, rateStr, etaStr);
+    }
+    return;
+  }
+
+  if (curRate) curRate.textContent = tr('zeroRate');
+  if (peakRate && pr.peak_bps > 0) peakRate.textContent = fmtRate(pr.peak_bps);
+  if (totalEl && pr.bytes_done > 0) totalEl.textContent = fmtBytes(pr.bytes_done);
+  if (diskEl) diskEl.textContent = tr('idle');
+  if (hdrEl) hdrEl.textContent = tr('dlCompleted');
+  if (wrapEl) wrapEl.style.display = 'none';
+  setFooterProgress(false, 0);
+
+  if (pr.stage === 'done') {
+    const msg = tr('instDone')(pr.files_downloaded || 0, pr.files_skipped || 0);
+    if (sumEl) sumEl.textContent = msg;
+    if (footSub) footSub.textContent = msg;
+    const listEl = document.getElementById('verifyList');
+    if (listEl) listEl.textContent = '';
+  } else if (pr.stage === 'cancelled') {
+    if (sumEl) sumEl.textContent = tr('instCancelled');
+    if (footSub) footSub.textContent = tr('instCancelled');
+  } else if (pr.stage === 'error') {
+    const errMsg = friendlyError(pr.error);
+    if (sumEl) sumEl.textContent = errMsg;
+    if (footSub) footSub.textContent = errMsg;
+  }
+};
+
+let installDialogState = {
+  requiredBytes: 16352786756,
+  selectedPath: 'D:\\Games\\CSReborn',
+  freeBytes: 0,
+  hasNonAscii: false,
+  isSafe: true,
+  alreadyInstalled: false,
+  options: [],
+};
+
+function renderInstallDialog() {
+  const st = installDialogState;
+  const reqEl = document.getElementById('instDlgReqVal');
+  const availEl = document.getElementById('instDlgAvailVal');
+  const pathEl = document.getElementById('instDlgPathPreview');
+  const warnEl = document.getElementById('instDlgWarn');
+  const btnOk = document.getElementById('instDlgConfirm');
+  if (reqEl) reqEl.textContent = st.alreadyInstalled ? fmtBytes(0) : fmtBytes(st.requiredBytes);
+  const enoughSpace = st.alreadyInstalled || st.freeBytes >= st.requiredBytes;
+  if (availEl) {
+    availEl.textContent = st.freeBytes > 0 ? fmtBytes(st.freeBytes) : '-';
+    availEl.classList.toggle('ok', enoughSpace);
+    availEl.classList.toggle('err', !enoughSpace);
+  }
+  if (pathEl) pathEl.textContent = st.selectedPath || '';
+  let warnMsg = '';
+  let isOkInfo = false;
+  if (!st.isSafe) warnMsg = tr('instDlgWarnUnsafe');
+  else if (st.hasNonAscii) warnMsg = tr('instDlgWarnAscii');
+  else if (!enoughSpace) warnMsg = tr('instDlgWarnSpace');
+  else if (st.alreadyInstalled) { warnMsg = tr('instDlgFoundOk'); isOkInfo = true; }
+  if (warnEl) {
+    warnEl.textContent = warnMsg;
+    warnEl.style.color = isOkInfo ? '#90ba3c' : '#f3c4c5';
+    warnEl.classList.toggle('show', warnMsg.length > 0);
+  }
+  if (btnOk) {
+    btnOk.textContent = st.alreadyInstalled ? tr('instDlgUseExisting') : tr('instDlgConfirm');
+    btnOk.disabled = (!isOkInfo && warnMsg.length > 0) || !st.selectedPath;
+  }
+}
+
+function populateInstallSelect() {
+  const sel = document.getElementById('instDlgSelect');
+  if (!sel) return;
+  sel.textContent = '';
+  installDialogState.options.forEach((opt, idx) => {
+    const o = document.createElement('option');
+    o.value = String(idx);
+    o.textContent = opt.path + (opt.freeBytes > 0 ? (' (' + fmtBytes(opt.freeBytes) + ' ' + tr('instDlgFreeSuffix') + ')') : '');
+    if (opt.path.toLowerCase() === installDialogState.selectedPath.toLowerCase()) {
+      o.selected = true;
+    }
+    sel.appendChild(o);
+  });
+}
+
+function onInstallDriveSelect() {
+  const sel = document.getElementById('instDlgSelect');
+  if (!sel) return;
+  const idx = parseInt(sel.value, 10);
+  const opt = installDialogState.options[idx];
+  if (!opt) return;
+  installDialogState.selectedPath = opt.path;
+  installDialogState.freeBytes = opt.freeBytes || 0;
+  installDialogState.hasNonAscii = !!opt.hasNonAscii;
+  installDialogState.isSafe = opt.isSafe !== false;
+  installDialogState.alreadyInstalled = !!opt.alreadyInstalled;
+  renderInstallDialog();
+}
+
+function closeInstallModal() {
+  const m = document.getElementById('installModal');
+  if (m) m.classList.remove('open');
+}
+
+function confirmInstallModal() {
+  if (!installDialogState.selectedPath || installDialogState.hasNonAscii || !installDialogState.isSafe) return;
+  closeInstallModal();
+  sendIpc('confirm_install_game', installDialogState.selectedPath);
+}
+
+window.__openInstallDialog = function(data) {
+  if (!data) return;
+  const req = Number(data.requiredBytes || 16352786756);
+  const curPath = String(data.currentDir || state.gameDir || 'D:\\Games\\CSReborn');
+  const opts = [];
+  const drives = Array.isArray(data.drives) ? data.drives : [];
+  let hasCur = false;
+  drives.forEach(d => {
+    const p = String(d.default_path || '');
+    if (!p) return;
+    const isMatch = p.toLowerCase() === curPath.toLowerCase();
+    if (isMatch) hasCur = true;
+    opts.push({
+      path: p,
+      freeBytes: Number(d.free_bytes || 0),
+      hasNonAscii: /[^\x00-\x7F]/.test(p),
+      isSafe: true,
+      alreadyInstalled: !!d.already_installed,
+    });
+  });
+  if (!hasCur && curPath) {
+    opts.unshift({
+      path: curPath,
+      freeBytes: Number(data.currentFreeBytes || 0),
+      hasNonAscii: !!data.currentHasNonAscii,
+      isSafe: data.currentIsSafe !== false,
+      alreadyInstalled: !!data.currentAlreadyInstalled,
+    });
+  }
+  const chosen = opts.find(o => o.path.toLowerCase() === curPath.toLowerCase()) || opts[0] || {
+    path: curPath,
+    freeBytes: Number(data.currentFreeBytes || 0),
+    hasNonAscii: !!data.currentHasNonAscii,
+    isSafe: data.currentIsSafe !== false,
+    alreadyInstalled: !!data.currentAlreadyInstalled,
+  };
+  installDialogState = {
+    requiredBytes: req,
+    selectedPath: chosen.path,
+    freeBytes: chosen.freeBytes,
+    hasNonAscii: chosen.hasNonAscii,
+    isSafe: chosen.isSafe,
+    alreadyInstalled: !!chosen.alreadyInstalled,
+    options: opts,
+  };
+  populateInstallSelect();
+  renderInstallDialog();
+  const m = document.getElementById('installModal');
+  if (m) m.classList.add('open');
+};
+
+window.__updateInstallDialogPath = function(info) {
+  if (!info || !info.path) return;
+  const p = String(info.path);
+  let existing = installDialogState.options.find(o => o.path.toLowerCase() === p.toLowerCase());
+  if (!existing) {
+    existing = {
+      path: p,
+      freeBytes: Number(info.freeBytes || 0),
+      hasNonAscii: !!info.hasNonAscii,
+      isSafe: info.isSafe !== false,
+      alreadyInstalled: !!info.alreadyInstalled,
+    };
+    installDialogState.options.unshift(existing);
+  } else {
+    existing.freeBytes = Number(info.freeBytes || 0);
+    existing.hasNonAscii = !!info.hasNonAscii;
+    existing.isSafe = info.isSafe !== false;
+    existing.alreadyInstalled = !!info.alreadyInstalled;
+  }
+  installDialogState.selectedPath = existing.path;
+  installDialogState.freeBytes = existing.freeBytes;
+  installDialogState.hasNonAscii = existing.hasNonAscii;
+  installDialogState.isSafe = existing.isSafe;
+  installDialogState.alreadyInstalled = existing.alreadyInstalled;
+  populateInstallSelect();
+  renderInstallDialog();
+};
+
+window.addEventListener('DOMContentLoaded', () => {
+  renderState();
+  sendIpc('ready');
+});
+</script>
+</body>
+</html>
